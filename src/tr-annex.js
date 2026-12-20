@@ -1,4 +1,4 @@
-/* Havacilik Mevzuati Hub v3.12 - regulation annex recognition (XSD v2.1).
+/* Havacilik Mevzuati Hub v3.12.1 - regulation annex recognition (XSD v2.1).
  * Source-preserving, user-reviewed candidate extraction. Not legal certification.
  * Original textual fragments are retained in sourceText for review; the upload
  * also archives the untouched original file in Google Drive.
@@ -17,6 +17,41 @@ const regexRequirement=/^((?:[A-Z][A-Z0-9]{0,12}\.){1,5}\d{2,4}[A-Z0-9]*)\s*(?:[
 const regexGuidance=/^((?:AMC|GM|CS)\s*\d*\s+(?:(?:[A-Z][A-Z0-9]{0,12}\.){1,5}\d{2,4}[A-Z0-9]*)(?:\s*\([^)]*\))?)\s*[-–:.]?\s*(.*)$/i;
 const regexProvision=/^\s*(\(([a-zçğıöşü]{1,4}|\d{1,3}|[ivx]{1,6})\)|([a-zçğıöşü]{1,4}|\d{1,3}[a-z]?)\))\s*(.*)$/i;
 const regexExplicit=/^((?:[A-Z][A-Z0-9]{0,12}\.){1,5}\d{2,4}[A-Z0-9]*)\s*\(([a-zçğıöşü]{1,4}|\d{1,3}[a-z]?)\)\s*(.*)$/i;
+/* Annex-local families are evidence-based. A code from a different Part appearing
+ * in a table or a citation is not automatically an independent requirement. */
+function allowedCodeFamilies(label,rows){
+ const opening=[label,...rows.slice(0,18).map(r=>r.text)].join(' ');
+ const partNames=[...opening.matchAll(/\bPart[- ]((?:ML\.UAS|CAO\.UAS|AR\.UAS|CAMO|CAO|ML|MD|M)(?![A-Z.]))/gi)].map(m=>m[1].toUpperCase());
+ let found=[...new Set(partNames.map(x=>x+'.'))];
+ const bodyPart=/^B[ÖO]L[ÜU]M\s+\w+\s*[-–]\s*Part[- ](ML\.UAS|CAO\.UAS|AR\.UAS|CAMO|CAO|ML|MD|M)\b/i;
+ for(const row of rows){const m=bodyPart.exec(row.text);if(m){const prefix=m[1].toUpperCase()+'.';if(!found.includes(prefix))found.push(prefix);}}
+ const m=/B[ÖO]L[ÜU]M\s*[-–]?\s*(ORO|CAT|SPA|NCC|NCO|SPO|IAM|UAM|ARO)\b/i.exec(opening);
+ if(m&&!found.includes(m[1].toUpperCase()+'.'))found.push(m[1].toUpperCase()+'.');
+ // Multi-Part annexes can have subparts with a different prefix, such as
+ // SHT-OPS EK-9 (IAM + UAM). Accept an additional code family only if many
+ // DISTINCT substantive headings support it; one-off cross-references don't.
+ const support=new Map();
+ for(const row of rows){
+   const x=regexRequirement.exec(row.text);
+   if(!x||!isHeadingTail(x[2])||/\.{5,}/.test(x[2]))continue;
+   const code=canonicalCode(x[1]);const prefix=code.split('.')[0]+'.';
+   if(!support.has(prefix))support.set(prefix,new Set());support.get(prefix).add(code);
+ }
+ for(const [prefix,codes] of support){
+   const independentlyHeaded=!partNames.length || rows.some(r=>{const t=bodyPart.exec(r.text);return t&&t[1].toUpperCase()+'.'===prefix;});
+   if(independentlyHeaded&&codes.size>=7&&!found.includes(prefix))found.push(prefix);
+ }
+ return found;
+}
+function canonicalCode(code){return clean(code).toUpperCase().replace(/\s/g,'');}
+function isHeadingTail(t){
+ const x=clean(t);
+ if(!x||x.length<3||!/\p{L}/u.test(x))return false;
+ // Citations which happen to begin a physical PDF line, not legal headings.
+ if(/^(?:\(?[a-zçğıöşü0-9]{1,4}\)?\s*)?(?:maddesin(?:e|de|den)|bendis?in(?:e|de|den)|gereklilik(?:ler)?in(?:e|de|den)|uyarınca|doğrultusunda|kapsamında|ile|veya|ve|için|gereğine|gereklerine|hükmü|hükümleri|kendi|ilgili|sayılı)\b/i.test(x))return false;
+ if(/^\([a-zçğıöşü0-9]{1,4}\)\s*\(?[0-9]{1,3}\)?\s*(?:maddesi|maddesine|bendi|bendinde)/i.test(x))return false;
+ return true;
+}
 const toRows=input=>Array.isArray(input)?input.map(x=>typeof x==='string'?{text:clean(x),page:0}:{text:clean(x?.text),page:Number(x?.page)||0}):String(input||'').split(/\r?\n/).map(text=>({text:clean(text),page:0}));
 function headerNumber(rows){
   const near=rows.slice(0,12).filter(r=>r.text),min=near.slice(0,7);
@@ -128,8 +163,11 @@ function parseAnnex(input,opts={}){
  const stable=escId('TR.'+(opts.code||'TR-MEVZUAT')+'.EK'+number);
  const idSet=new Set();
  function id(base){let cand=escId(base)||'TR.UNKNOWN';let n=1;while(idSet.has(cand)){n++;cand=escId(base)+'.D'+n;}idSet.add(cand);return cand;}
- const doc={number,originalLabel:label,code:opts.code||input.code||'',title:fold(title),kind,page,items,sourceText,warnings,stats:{units:0,requirements:0,guidance:0,definitions:0,provisions:0},legalEffect:'undetermined'};
- let scope=items,unitPath=[],last=null,provisionStack=[],leadText=[];
+ const allowedFamilies=allowedCodeFamilies(label,rows);
+ const pageEnd=rows.reduce((m,r)=>Math.max(m,r.page||0),page);
+ const critical=[],foreignCandidates=new Map();
+ const doc={number,originalLabel:label,code:opts.code||input.code||'',title:fold(title),kind,page,pageEnd,allowedFamilies,items,sourceText,warnings,critical,stats:{units:0,requirements:0,guidance:0,definitions:0,provisions:0,ignoredReferences:0,innerAppendices:0},legalEffect:'undetermined'};
+ let scope=items,unitPath=[],last=null,provisionStack=[],leadText=[],innerAppendix=null;
  const reqCodes=new Map(),duplicateWarned=new Set();
  const reset=()=>{last=null;provisionStack=[];};
  function currentParent(){return scope;}
@@ -177,10 +215,17 @@ function parseAnnex(input,opts={}){
  const seenPageHeader=new Set();let inContents=false;
  const tocPages=new Set(), groupedPages=new Map();
  for(const row of rows){if(!row.page)continue;const list=groupedPages.get(row.page)||[];list.push(row.text);groupedPages.set(row.page,list);}
- let contentStart=null;
- for(const [pg,parts] of groupedPages){if(parts.some(x=>/^İçindekiler$/i.test(x)))contentStart=pg;
+ // Do not depend on a visible “İçindekiler” line: it may have been
+ // removed as a running page header by the first-phase source splitter.
+ let tocStarted=false;
+ const firstPage=Number(rows.find(r=>r.page>0)?.page||page);
+ for(const [pg,parts] of groupedPages){
    const dotted=parts.filter(x=>/\.{5,}\s*\d*\s*$/.test(x)).length;
-   if(contentStart!==null && pg>=contentStart && pg<=contentStart+6 && dotted>=5 && dotted/Math.max(1,parts.length)>.20)tocPages.add(pg);
+   const early=pg>=firstPage && pg<=firstPage+8;
+   const dense=dotted>=5&&dotted/Math.max(1,parts.length)>.35;
+   const shortTail=tocStarted&&dotted>=1&&parts.length<=5;
+   if(early&&(dense||shortTail)){tocPages.add(pg);tocStarted=true;}
+   else if(tocStarted&&pg>firstPage)tocStarted=false;
  }
 
  const target=(s)=>fold(s).replace(/\s+\(\s*(?:Ek|Değişik|Mülga)\s*:\s*\)/ig,'');
@@ -198,13 +243,20 @@ function parseAnnex(input,opts={}){
    if(regexAnnex.test(s)||regexAnnexHeader.test(s))continue;
    if(s===title)continue;
    const nested=regexNested.exec(s);
-   if(nested&&nested[1]!==number&&!/\.{4,}/.test(s)){
-     // Internal appendices can carry independent regulatory text or forms.
-     const nd={type:'subAnnex',id:id(stable+'.SUB'+nested[1]),number:nested[1],title:fold(nested[2]||'İlave ek '+nested[1]),page:p,text:''};push(nd);doc.warnings.push(nested[1]+' iç eki yapılandırılmış metin olarak ayrıldı; form/tablo düzenini PDF ile doğrulayın.');continue;
+   // Inner appendices (e.g. EK-2.2 or an EK-1 inside Part-CAO.UAS)
+   // are NOT sibling annexes and their tabular codes are not Part rules.
+   if(nested && nested[1]!==number && !/\.{4,}/.test(s) &&
+      (nested[1].includes('.')||/^EK\s*[-–—]\s*\d{1,2}\s*[-–—]\s*[A-ZÇĞİÖŞÜ]/i.test(s))){
+     const nd={type:'subAnnex',id:id(stable+'.SUB'+nested[1]+'.'+p),number:nested[1],title:fold(nested[2]||'İlave ek '+nested[1]),page:p,text:''};
+     push(nd);innerAppendix=nd;doc.stats.innerAppendices++;
+     doc.warnings.push(nested[1]+' iç eki biçimi korunarak ayrı tutuldu; tablo/form ve olası kodlu hükümler özgün PDF ile kontrol edilmeli.');continue;
    }
    const ug=regexUnit.exec(s);
-   if(ug){
-     if(!/ALT/i.test(s) && /^Part[- ]/i.test(ug[2])){
+   // A new Part/section ends the previously collected appendix text.
+   if(innerAppendix && ug && /\bPart[- ]/i.test(ug[2]))innerAppendix=null;
+   if(innerAppendix){appendText(innerAppendix,s);continue;}
+   if(ug&&ug[1]===ug[1].toLocaleUpperCase('tr-TR')&&(!ug[2]||/^[A-ZÇĞİÖŞÜ0-9(]/.test(ug[2]))&&s.length<150){
+     if(!/ALT/i.test(s) && /^Part[- ]/i.test(ug[2])){innerAppendix=null;
        const partCode=fold(ug[2]).split(/[\s,;]/)[0];
        if(!unitPath.some(x=>x?.kind==='part'&&x.code.toLowerCase()===partCode.toLowerCase()))unit('part',partCode,partCode,p);
      }
@@ -212,10 +264,12 @@ function parseAnnex(input,opts={}){
      if(unitPath.some(x=>x?.kind===typ&&x.code===ug[1]))continue;
      unit(typ,ug[1],ug[2]||ug[1],p);continue;}
    const part=/^PART[- ]([A-Z0-9.]+)\b\s*(.*)$/i.exec(s);
-   if(part && (!part[2] || (/^[A-ZÇĞİÖŞÜ0-9 .-]{0,55}$/.test(part[2]) && !/[;,:]$/.test(s)))){if(!unitPath.length||unitPath[0].code!=='Part-'+part[1])unit('part','Part-'+part[1],part[2]||'Part-'+part[1],p);continue;}
+   if(part && (!part[2] || (/^[A-ZÇĞİÖŞÜ0-9 .-]{0,55}$/.test(part[2]) && !/[;,:]$/.test(s)))){innerAppendix=null;if(!unitPath.length||unitPath[0].code!=='Part-'+part[1])unit('part','Part-'+part[1],part[2]||'Part-'+part[1],p);continue;}
    const gm=regexGuidance.exec(s);
    if(gm){const code=fold(gm[1]),kt=/^AMC/i.test(code)?'AMC':/^GM/i.test(code)?'GM':'CS';const targetCode=code.replace(/^(AMC|GM|CS)\s*\d*\s+/i,'').split(/[\s(]/)[0];
-     push({type:'guidance',id:id(stable+'.'+escId(code)),code,kind:kt,targetCode,title:fold(gm[2]),text:'',page:p,provisions:[],legalEffect:'undetermined'});doc.stats.guidance++;continue;
+     const belongs=!allowedFamilies.length||allowedFamilies.some(x=>canonicalCode(targetCode).startsWith(x));
+     if(belongs&&isHeadingTail(gm[2])){push({type:'guidance',id:id(stable+'.'+escId(code)),code,kind:kt,targetCode,title:fold(gm[2]),text:'',page:p,provisions:[],legalEffect:'undetermined'});doc.stats.guidance++;continue;}
+     doc.stats.ignoredReferences++;appendText(provisionStack.at(-1)||last,s);continue;
    }
    const em=regexExplicit.exec(s);
    // "M.A.201 (e)(2) maddesine" is a reference, NOT the start of a new (e) provision.
@@ -229,8 +283,18 @@ function parseAnnex(input,opts={}){
      const pp={type:'provision',id:id(target.id+'.'+em[2]),label:em[2],marker:'('+em[2]+')',kind:'clause',title:'',text:fold(em[3]),page:p,children:[]};target.provisions.push(pp);last=target;provisionStack=[pp];doc.stats.provisions++;continue;
    }
    const rm=regexRequirement.exec(s);
-   if(rm && !/^\d+\./.test(s) && !/^\s*\([a-z0-9]+\)\s*(?:maddesine|maddesinde|gerekliliğine|uyarınca|doğrultusunda)/i.test(rm[2])){
+   if(rm && !/^\d+\./.test(s)){
      const code=fold(rm[1]);
+     const belongs=!allowedFamilies.length||allowedFamilies.some(x=>canonicalCode(code).startsWith(x));
+     const plausible=isHeadingTail(rm[2]);
+     if(!belongs||!plausible){
+       if(!belongs&&plausible){const family=canonicalCode(code).split('.')[0]+'.';if(!foreignCandidates.has(family))foreignCandidates.set(family,new Set());foreignCandidates.get(family).add(canonicalCode(code));}
+       // A code in a table, an example or a cross-Part reference stays text,
+       // never a fabricated independent legal requirement.
+       doc.stats.ignoredReferences++;
+       appendText(provisionStack.at(-1)||last,s);
+       continue;
+     }
      if(reqCodes.has(code)){
        // PDF header repetitions and references can begin with an already
        // defined code. Preserve text in current context, but do not fabricate
@@ -265,6 +329,24 @@ function parseAnnex(input,opts={}){
    else if(s.length>15&&!/\.{3,}/.test(s))leadText.push(s);
  }
  if(leadText.length){doc.items.unshift({type:'text',text:leadText.join('\n'),page});doc.warnings.push('Bölüm başlığından önceki metin ayrıca korundu ve kontrol edilmeli.');}
+ if(doc.stats.ignoredReferences)doc.warnings.push(doc.stats.ignoredReferences+' kodlu atıf/tablo satırı bağımsız hüküm olarak kaydedilmedi. Kaynak metin korunmuştur.');
+ // Independent preflight over the ORIGINAL rows, even if an inner appendix
+ // contains most of the text. A missed sibling annex boundary must never be
+ // hidden merely because an appendix parser was retaining lines as raw text.
+ const rawForeign=new Map();
+ for(const row of rows){
+   const m=regexRequirement.exec(row.text);
+   if(!m || /\.{5,}/.test(row.text) || !isHeadingTail(m[2]))continue;
+   const code=canonicalCode(m[1]);
+   if(allowedFamilies.some(x=>code.startsWith(x)))continue;
+   const family=code.split('.')[0]+'.';
+   if(!rawForeign.has(family))rawForeign.set(family,new Set());
+   rawForeign.get(family).add(code);
+ }
+ // A few references to other Parts are normal. Seven independently worded,
+ // distinct foreign codes strongly suggest an omitted structural EK heading.
+ for(const [family,codes] of rawForeign)if(allowedFamilies.length&&codes.size>=7)
+   critical.push('EK-'+number+' içinde '+family+' ailesinden '+codes.size+' farklı kodlu başlık belirlendi; ek sınırı eksik/yanlış olabilir. PDF sayfalarını kontrol edin ve yeniden ayrıştırın.');
  if(doc.stats.requirements===0&&doc.stats.guidance===0){doc.warnings.push('Kodlu gereklilik tanınmadı; ek için kaynağı karşılaştırın.');if(!doc.items.some(n=>n.type==='text'))doc.items.push({type:'text',text:sourceText.slice(0,20000),page});}
  return doc;
 }
@@ -307,6 +389,6 @@ function enhanceXml(xml,annexes,code){
  const serialized=new XMLSerializer().serializeToString(d);
  return /^\s*<\?xml\b/i.test(serialized)?serialized:'<?xml version="1.0" encoding="utf-8"?>\n'+serialized;
 }
-root.EasaTrAnnexes={splitSource,parseAnnex,parseAnnexes,enhanceXml,version:'3.12.0'};
+root.EasaTrAnnexes={splitSource,parseAnnex,parseAnnexes,enhanceXml,allowedCodeFamilies,version:'3.12.1'};
 if(typeof module!=='undefined'&&module.exports)module.exports=root.EasaTrAnnexes;
 })(typeof window!=='undefined'?window:globalThis);

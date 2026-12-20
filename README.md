@@ -1,4 +1,21 @@
-# Havacilik Mevzuati Hub v3.12.0
+# Havacilik Mevzuati Hub v3.12.1
+
+## v3.12.1 – EK sınırı ve yanlış hüküm eşleştirmesi düzeltmesi
+
+**SHT-CAM Rev.09 için doğrulanan ek sayfaları (PDF sayfası):** EK-1: 24–81 (Part-M, M.*), EK-2: 82–154 (Part-ML, ML.*), EK-3: 155–189 (Part-MD, MD.*), EK-4: 190–219 (Part-CAMO, CAMO.*), EK-5: 220–267 (Part-CAO, CAO.*), EK-6: 268–325 (ML.UAS / CAO.UAS / AR.UAS). `MD.A.301` yalnızca EK-3'e aittir.
+
+Yeni ayrıştırıcı:
+- Eklerin sayfa sınırlarını ve her ekteki **beklenen kod ailesini** ayrı doğrular. `CAO.A.100` veya `CAO.A.095` gibi EK-2'de tablo/atıf olarak geçen kodları bağımsız ML gerekliliğine dönüştürmez.
+- EK-6'nın içindekiler sayfalarını gerçek teknik madde sanmaz; aynı ekteki üç Part'ı korur.
+- EK-1.1 / EK-2.2 gibi **iç ekleri**, tablo/form içerikleri varsa ayrı kaynak metni olarak tutar; doğrulanmamış içeriği yeni hukuki hüküm diye üretmez.
+- Sonraki gerçek ekin başlığı kaybolursa en az yedi farklı yabancı kodlu başlık saptadığında **yayımlamayı durdurur**. Eksik kaynağı kendi kendine düzeltmez.
+- EK önizlemesinde PDF kaynak sayfası, kod ailesi, atıf sayısı ve ilk 75 satırdan sonra **Daha fazla göster** bulunur.
+
+**Daha önce v3.12.0 ile yanlış aktarılmış sürüm kendiliğinden düzelmez.** Önce JSON yedeği alıp bu paketle uygulamayı güncelleyin; ardından özgün SHT-CAM PDF'sini yeniden içe aktarın. Tüm ana gövde/ekleri tek tek kontrol edip yeni işlenmiş sürümü **ayrı kayıt** olarak saklayın. Eski sürümü, kaynak dosyasını veya notlarını silmeyin. Eski sürümdeki notlar yeni sürüme otomatik taşınmaz; eşleştirme ve notları geçişten sonra doğrulayın.
+
+SHT-OPS'ta 9 ek yeniden kontrol edilmiştir. Farklı PDF sürümlerinde sayfa sınırları değişebilir; bunlar örnek dosyaların sayfa konumlarıdır.
+
+**Sınırlama:** XSD doğrulaması XML yapısını inceler, metnin hukukî doğruluğunu ve PDF tablosunun hücre yapısını tek başına garanti etmez. Özgün belge ile insan kontrolü şarttır. Firestore/Drive canlı hesabında test yapılmamıştır.
 
 ## Surumun amaci
 
@@ -41,7 +58,7 @@ Bu hukumler uygulamada bagimsiz kayitlara donusturulur. Hukum ve alt bent bazind
 1. Once mevcut uygulamadan **JSON katalog yedegi** alin.
 2. ZIP'i acin; ZIP'in **icindeki tum dosya ve `src/` klasorunu** GitHub deponuzun **kokune** ayni yollarla yukleyin. `src/` klasorunu bosaltmayin veya kismi dosyalarla karistirmayin.
 3. Halihazirda calisan `config.js` dosyanizi **silmeden ve uzerine yazmadan koruyun**. ZIP'e `config.js` dahil edilmedi. Firebase/Drive'daki mevcut mevzuat dosyalarinizi silmeyin.
-4. Dagitimdan sonra `Ctrl+Shift+R` (mobilde tarayici onbellegini yenileme) ile yeni surumu acin. Sol alt `v3.12.0` gorunmeli.
+4. Dagitimdan sonra `Ctrl+Shift+R` (mobilde tarayici onbellegini yenileme) ile yeni surumu acin. Sol alt `v3.12.1` gorunmeli.
 5. Menulerin acildigini, mevcut SHY-OLAY maddeleri ve notlarini, ardindan yeni bir mevzuat yukleme ekraninin 3 asamasini kontrol edin.
 6. Word/PDF aktarim modulunde dosya eksik uyarisi gorurseniz `src/tr-annex.js`, `src/tr-import-ui.js`, `src/tr-document-import.js`, `src/tr-schema.js`, `src/tr-parser.js` konumlarini kontrol edin. ZIP bunlarin tamamini icerir.
 

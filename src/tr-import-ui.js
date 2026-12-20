@@ -1,4 +1,4 @@
-/* Havacılık Mevzuatı Hub v3.12: PDF/DOCX -> reviewed v2.1 TR XML.
+/* Havacılık Mevzuatı Hub v3.12.1: PDF/DOCX -> reviewed v2.1 TR XML.
  * All publications require explicit human confirmation and browser structural
  * validation. The authoritative XSD can be checked offline using lxml.
  */
@@ -58,20 +58,28 @@ function qualitySummary(){
   return `<div class="tr-validation-inline ${q.valid?'is-valid':'is-invalid'}"><b>${q.valid?'Yapısal kontrol başarılı':'Yapısal hatalar bulundu'}</b> · ${q.errors.length} hata · ${q.warnings.length} uyarı<br><small>Tarayıcı kontrolü: Yönetmelik 10–16 ve diğer seçilmiş şekil kuralları. Tam XSD denetimi için paketteki çevrimdışı doğrulama aracı kullanılabilir.</small>${q.errors.length?`<ul>${q.errors.slice(0,12).map(x=>`<li>${e(x.message)}</li>`).join('')}</ul>`:''}${q.warnings.length?`<details><summary>${q.warnings.length} ek uyarıyı gör</summary><ul>${q.warnings.slice(0,20).map(x=>`<li>${e(x.message)}</li>`).join('')}</ul></details>`:''}</div>`;
  }catch(err){return `<div class="tr-validation-inline is-invalid"><b>XML henüz yayıma hazır değil:</b> ${e(err.message)}</div>`;}
 }
-function annexSummary(a){return `<div class="tr-annex-summary"><b>EK-${e(a.number)} — ${e(a.title)}</b><span>${e(a.kind)} · ${a.stats.requirements||0} gereklilik · ${a.stats.guidance||0} AMC/GM · ${a.stats.definitions||0} tanım · ${a.stats.provisions||0} alt hüküm</span></div>`;}
-function annexTree(a){const lines=[];
- const visit=(n,depth=0)=>{if(lines.length>=75)return;
+function annexSummary(a){
+ const pages=a.page?`PDF s. ${a.page}${a.pageEnd&&a.pageEnd!==a.page?'–'+a.pageEnd:''}`:'Sayfa bilgisi bulunmuyor';
+ const families=(a.allowedFamilies||[]).join(', ')||'Kod ailesi otomatik belirlenemedi';
+ const issue=a.critical?.length?`<div class="tr-validation-inline is-invalid"><b>Ek sınırı doğrulanamadı.</b> ${e(a.critical.join(' | '))}</div>`:'';
+ return `<div class="tr-annex-summary"><b>EK-${e(a.number)} — ${e(a.title)}</b><span>${e(a.kind)} · ${e(pages)} · Kod ailesi: ${e(families)} · ${a.stats.requirements||0} gereklilik · ${a.stats.guidance||0} AMC/GM · ${a.stats.definitions||0} tanım · ${a.stats.provisions||0} alt hüküm</span>${a.stats.ignoredReferences?`<small>${a.stats.ignoredReferences} atıf/tablo satırı yanlış teknik hüküm olarak kaydedilmedi. Özgün metin korunur.</small>`:''}</div>${issue}`;
+}
+function annexTree(a){
+ const lines=[],limit=Math.min(session?.annexLimit||75,1500);let more=false;
+ const visit=(n,depth=0)=>{
+   if(lines.length>=limit){more=true;return;}
    if(n.type==='unit'){lines.push([depth,n.code||n.title,n.title||'',n.page]);for(const ch of n.children||[])visit(ch,depth+1);}
    else if(['requirement','guidance','definition'].includes(n.type)){
      lines.push([depth,n.code||n.marker||n.label,n.title||n.text||'',n.page]);
      for(const ch of n.provisions||[])visit(ch,depth+1);
    }else if(n.type==='provision'){lines.push([depth,n.marker,n.text||'',n.page]);for(const ch of n.children||[])visit(ch,depth+1);}
-   else if(n.type==='subAnnex')lines.push([depth,'EK-'+n.number,n.title,n.page]);
+   else if(n.type==='subAnnex')lines.push([depth,'İç EK-'+n.number,n.title,n.page]);
    else if(n.type==='text')lines.push([depth,'Metin',n.text||'',n.page]);
  };
  for(const n of a.items||[])visit(n);
- return `<div class="tr-annex-tree" role="list">${lines.map(([depth,code,title,page])=>`<div class="tr-annex-line" role="listitem" style="--indent:${Math.min(depth,5)}"><b>${e(code)}</b> <span>${e(String(title).slice(0,190))}</span>${page?`<small>s.${page}</small>`:''}</div>`).join('')}${lines.length===75?'<p>İlk 75 yapı öğesi gösteriliyor. Kaynak XML tüm tanınan hükümleri içerir.</p>':''}</div>`;
+ return `<div class="tr-annex-tree" role="list">${lines.map(([depth,code,title,page])=>`<div class="tr-annex-line" role="listitem" style="--indent:${Math.min(depth,5)}"><b>${e(code)}</b> <span>${e(String(title).slice(0,190))}</span>${page?`<small>s.${page}</small>`:''}</div>`).join('')}</div>${more?`<div class="tr-validation-inline">İlk ${lines.length} satır gösteriliyor; sonraki hükümler XML’de korunuyor. <button class="btn small" type="button" data-tr-import="moreAnnex">Daha fazla göster</button></div>`:`<div class="tr-validation-inline">${lines.length} satırlık ek önizlemesi görüntülendi.</div>`}`;
 }
+
 function annexStage(){const s=session,arr=s.parsed.annexes||[];if(!arr.length)return '<p>Bu belgede bağımsız ek başlığı algılanmadı. Ana mevzuatı kontrol ederek son aşamaya geçebilirsin.</p>';
  let i=Math.min(arr.length-1,Math.max(0,s.selectedAnnex||0)),a=arr[i];
  return `<div class="tr-review-alert"><strong>Ekleri tek tek kontrol et</strong><div>Part/Bölüm/Altbölüm, teknik madde kodları ve AMC/GM/CS başlıklarını kaynak dosyadan doğrula. Yanlış bir ayrım varsa ilgili ek metnini düzenleyip yeniden analiz et.</div></div>
@@ -152,7 +160,7 @@ function analyzed(){const s=session,clean=s.text===s.extraction.text?s.extractio
  if(!s.dateTouched&&!s.opts.effectiveDate&&s.effectiveSuggestion?.date)s.opts.effectiveDate=s.effectiveSuggestion.date;
  if(s.text!==s.extraction.text&&s.extraction.pages)s.parsed.warnings.unshift('Kaynak metni düzenlendi: PDF sayfa referansları yeniden hesaplanmaz.');}
 async function start(file){if(!api)throw Error('Mevzuat aktarım ekranı başlatılamadı.');session=null;api.modal('<h2>Word / PDF okunuyor</h2><p id="trImportProgress">Dosya yerel olarak okunuyor; henüz buluta yazılmıyor.</p><div class="progress-track"><div class="progress-fill" id="trImportProgressBar"></div></div>',true);
- try{const ext=await D.readFile(file,(percent,message)=>{const x=document.getElementById('trImportProgress'),bar=document.getElementById('trImportProgressBar');if(x)x.textContent=message;if(bar)bar.style.width=Math.min(100,percent)+'%';});session={file,extraction:ext,text:ext.text,opts:guessOpts(ext),approved:false,mainApproved:false,annexApproved:{},annexOverrides:{},annexTitles:{},annexKinds:{},step:'main',selectedAnnex:0,editorOpen:false,parsed:null,dateTouched:false,effectiveSuggestion:null};analyzed();paint();}
+ try{const ext=await D.readFile(file,(percent,message)=>{const x=document.getElementById('trImportProgress'),bar=document.getElementById('trImportProgressBar');if(x)x.textContent=message;if(bar)bar.style.width=Math.min(100,percent)+'%';});session={file,extraction:ext,text:ext.text,opts:guessOpts(ext),approved:false,mainApproved:false,annexApproved:{},annexOverrides:{},annexTitles:{},annexKinds:{},step:'main',selectedAnnex:0,annexLimit:75,editorOpen:false,parsed:null,dateTouched:false,effectiveSuggestion:null};analyzed();paint();}
  catch(err){api.modalLocked?.(false);api.close();api.error(err);session=null;}
 }
 function getXml(){if(!session)throw Error('Mevzuat henüz okunmadı.');const changed=collect();if(changed)throw Error('Kaynak metin değişti. Önce Metni yeniden analiz et seçeneğini kullanın.');analyzed();const xml=D.makeXml(session.parsed,session.opts);if(!S?.validateXml)throw Error('v2.1 doğrulama dosyası eksik: src/tr-schema.js');const report=S.validateXml(xml,{allowLegacy:false});if(!report.valid)throw Error('Yapısal doğrulama: '+report.errors.slice(0,4).map(x=>x.message).join(' · '));return xml;}
@@ -181,6 +189,12 @@ async function perform(action){
    paint();return;
  }
  if(action==='prev'){collect();session.step=session.step==='review'?(session.parsed.annexes.length?'annex':'main'):'main';session.approved=false;paint();return;}
+ if(action==='moreAnnex'){
+   const a=session.parsed.annexes[session.selectedAnnex||0],editor=document.getElementById('trAnnexSource');
+   if(a&&(editor?.value!==(session.annexOverrides[a.number]??a.sourceText)||document.querySelector('[name=annexTitle]')?.value!==a.title||document.querySelector('[name=annexKind]')?.value!==a.kind))
+      throw Error('Önizlemeyi genişletmeden önce bu ekteki değişikliklerini Bu eki yeniden analiz et ile işle.');
+   session.annexLimit=Math.min(1500,(session.annexLimit||75)+225);paint();return;
+ }
  if(action==='reanalyzeAnnex'){
    const index=Math.min(session.parsed.annexes.length-1,session.selectedAnnex||0),a=session.parsed.annexes[index],txt=document.getElementById('trAnnexSource')?.value;
    if(!a||txt===undefined)throw Error('Ek metni bulunamadı.');
@@ -206,7 +220,7 @@ function configure(callbacks){api=callbacks;document.addEventListener('click',ev
    const choice=event.target.closest('[data-tr-choose]');
    if(choice&&session){event.preventDefault();const a=session.parsed.annexes[session.selectedAnnex||0];const editor=document.getElementById('trAnnexSource');
      if(editor&&a&&(editor.value!==(session.annexOverrides[a.number]??a.sourceText)||document.querySelector('[name=annexTitle]')?.value!==a.title||document.querySelector('[name=annexKind]')?.value!==a.kind)){api.error(Error('Bu ekte değişiklik yaptın. Başka eke geçmeden önce Bu eki yeniden analiz et düğmesine bas.'));return;}
-     session.selectedAnnex=Number(choice.dataset.trChoose);paint();return;}
+     session.selectedAnnex=Number(choice.dataset.trChoose);session.annexLimit=75;paint();return;}
    const node=event.target.closest('[data-tr-import]');if(!node)return;event.preventDefault();perform(node.dataset.trImport).catch(api.error);
  });
  document.addEventListener('change',event=>{
