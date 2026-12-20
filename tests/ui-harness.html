@@ -1,0 +1,5 @@
+<!doctype html><meta charset="utf-8"><base href="../"><link rel="stylesheet" href="src/style.css"><div class="modal-layer"><div class="modal" id="modalBody"></div></div><input type="file" id="testFile"><script src="src/tr-v22-rules.js"></script><script src="src/tr-v22-preflight.js"></script><script src="src/tr-schema.js"></script><script src="src/tr-annex.js"></script><script src="src/tr-pdf-tables.js"></script><script src="src/tr-document-import.js"></script><script src="src/tr-parser.js"></script><script src="src/tr-import-ui.js"></script><script>
+window.out={errors:[],published:null,download:null};
+EasaTrImportUI.configure({modal:html=>document.getElementById('modalBody').innerHTML=html,close:()=>document.getElementById('modalBody').replaceChildren(),toast:()=>{},error:e=>out.errors.push(e.message),saveFile:(n,xml)=>out.download=xml,parseXml:parseTrXml,ready:()=>true,publish:async(d,f,s)=>{out.published={xml:await f.text(),original:s.name,recordCount:d.records.length}}});
+document.getElementById('testFile').onchange=e=>EasaTrImportUI.start(e.target.files[0]);
+</script>

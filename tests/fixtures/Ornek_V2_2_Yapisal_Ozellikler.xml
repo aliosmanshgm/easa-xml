@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<tr:legislation xmlns:tr="urn:eyuik:legislation:tr:v1" schemaVersion="2.2" code="TEST" language="tr" id="TR.TEST">
+  <tr:metadata>
+    <tr:title>Yalnız teknik yapısal test için oluşturulmuş yapay mevzuat</tr:title>
+    <tr:shortTitle>TEST</tr:shortTitle><tr:issuer>Test kurumu</tr:issuer>
+    <tr:source type="synthetic"/>
+    <tr:file name="ornek.pdf" sha256="0000000000000000000000000000000000000000000000000000000000000000"/>
+    <tr:version date="belgede-belirtilmedi" mode="test" revisionDate="2026-06-01" revisionNumber="3"/>
+    <tr:classification kind="talimat" form="mustakil" stage="taslak" publicationChannel="kurumsal"/>
+    <tr:draftMaterials><tr:generalJustification>Şema testi; geçerli mevzuat değildir.</tr:generalJustification></tr:draftMaterials>
+  </tr:metadata>
+  <tr:chapter id="TR.TEST.CH1" number="1" ordinal="BİRİNCİ" title="Genel hükümler" sourcePage="1">
+    <tr:article id="TR.TEST.M6" number="6" kind="normal" heading="Örnek" sourcePage="2">
+      <tr:paragraph id="TR.TEST.M6.F1" number="1" sourcePages="2"><tr:text>Kaynak metin örneği.</tr:text>
+        <tr:item id="TR.TEST.M6.F1.Bm" label="m" level="bent" status="mulga" revisionDate="2026-06-01"><tr:text>(Mülga: test işareti)</tr:text></tr:item>
+      </tr:paragraph>
+    </tr:article>
+    <tr:article id="TR.TEST.M6_A" number="6/A" kind="normal" heading="Eklenen madde" sourcePage="2" revisionMarker="(Ek: test)" revisionDate="2026-06-01">
+      <tr:paragraph id="TR.TEST.M6_A.F1" number="1"><tr:text>Raporlama örneği.</tr:text></tr:paragraph>
+    </tr:article>
+    <tr:article id="TR.TEST.G1" number="1" kind="gecici" temporary="true" heading="" sourcePage="3">
+      <tr:paragraph id="TR.TEST.G1.F0"><tr:text>Geçici madde numarasız paragrafı.</tr:text></tr:paragraph>
+    </tr:article>
+  </tr:chapter>
+  <tr:annexes>
+    <tr:annex id="TR.TEST.EK1" number="1" kind="mixed" originalLabel="EK-1" sourcePage="4" sourcePageEnd="5">
+      <tr:title>İç içe liste ve iki sayfaya yayılan tablo örneği</tr:title>
+      <tr:numberedList id="TR.TEST.EK1.L1">
+        <tr:entry id="TR.TEST.EK1.L1.N1" marker="1)" label="1" sourcePage="4">
+          <tr:text>Üst öğe</tr:text>
+          <tr:numberedList id="TR.TEST.EK1.L1.N1.L2">
+            <tr:entry id="TR.TEST.EK1.L1.N1.L2.Nc" marker="c)" label="c">
+              <tr:text>Alt öğe</tr:text>
+              <tr:numberedList id="TR.TEST.EK1.L1.N1.L2.Nc.L3">
+                <tr:entry id="TR.TEST.EK1.L1.N1.L2.Nc.L3.N1" marker="(1)" label="1"><tr:text>Özgün işaret korunur.</tr:text>
+                  <tr:references><tr:reference rawText="SHT-OPS Ek-3 ORO.CC.210(d)" targetCode="SHT-OPS" annex="3" technicalCode="ORO.CC.210(d)"/></tr:references>
+                </tr:entry>
+              </tr:numberedList>
+              <tr:table id="TR.TEST.TABLE1" caption="Risk değerlendirme tablosu" columnCount="3" sourcePage="4" sourcePageEnd="5" continued="true">
+                <tr:row id="TR.TEST.TABLE1.R1" role="header" sourcePage="4">
+                  <tr:cell id="TR.TEST.TABLE1.R1.C1" role="header" column="1" rowSpan="2">Konu</tr:cell>
+                  <tr:cell id="TR.TEST.TABLE1.R1.C2" role="header" column="2" colSpan="2">Değerlendirme</tr:cell>
+                </tr:row>
+                <tr:row id="TR.TEST.TABLE1.R2" role="header" sourcePage="4">
+                  <tr:cell id="TR.TEST.TABLE1.R2.C2" column="2">A</tr:cell>
+                  <tr:cell id="TR.TEST.TABLE1.R2.C3" column="3">B</tr:cell>
+                </tr:row>
+                <tr:row id="TR.TEST.TABLE1.R3" sourcePage="5">
+                  <tr:cell id="TR.TEST.TABLE1.R3.C1" column="1">Satır 1</tr:cell>
+                  <tr:cell id="TR.TEST.TABLE1.R3.C2" column="2">Normal <tr:run style="bold">kalın</tr:run> <tr:footnoteRef ref="TR.TEST.TABLE1.FN1"/></tr:cell>
+                  <tr:cell id="TR.TEST.TABLE1.R3.C3" column="3"/>
+                </tr:row>
+                <tr:footnote id="TR.TEST.TABLE1.FN1" marker="*" sourcePage="5">Test dipnotu</tr:footnote>
+              </tr:table>
+            </tr:entry>
+          </tr:numberedList>
+        </tr:entry>
+      </tr:numberedList>
+    </tr:annex>
+    <tr:annex id="TR.TEST.EK2" number="2" kind="technical" sourcePage="5">
+      <tr:title>Teknik örnek</tr:title>
+      <tr:technicalBody>
+        <tr:requirement id="TR.TEST.EK2.M.A.100" code="M.A.100"><tr:text>Örnek gereklilik.</tr:text></tr:requirement>
+        <tr:guidance id="TR.TEST.EK2.GM1" code="GM1 M.A.100(a), M.A.100(e) ve M.A.100(f)" kind="GM" targetCode="M.A.100">
+          <tr:targetRef code="M.A.100(a)" relation="references" nodeRef="TR.TEST.EK2.M.A.100"/>
+          <tr:targetRef code="M.A.100(e)" relation="references" nodeRef="TR.TEST.EK2.M.A.100"/>
+          <tr:targetRef code="M.A.100(f)" relation="references" nodeRef="TR.TEST.EK2.M.A.100"/>
+          <tr:text>Çok hedefli rehberlik örneği.</tr:text>
+          <tr:subAnnex id="TR.TEST.EK2.GM1.APP.A" number="A" kind="other" originalLabel="GM1 Ek A"><tr:title>Rehberliğe bağlı iç ek</tr:title><tr:text>Örnek iç ek.</tr:text></tr:subAnnex>
+        </tr:guidance>
+      </tr:technicalBody>
+    </tr:annex>
+    <tr:annex id="TR.TEST.EK3" number="3" kind="external" sourcePage="6">
+      <tr:title>Haricî form</tr:title><tr:resource state="external-url" name="Örnek form" url="https://example.invalid/test-form" archived="false"/>
+    </tr:annex>
+  </tr:annexes>
+  <tr:reviewMetadata reviewStatus="draft">
+    <tr:sourceSpan id="TR.TEST.SPAN1" nodeRef="TR.TEST.TABLE1.R1.C1" page="4" lineStart="12" lineEnd="12" x="45" y="100" width="80" height="15"/>
+    <tr:sourceSpan id="TR.TEST.SPAN2" page="1" lineStart="3" lineEnd="3"/>
+    <tr:sourceBlock id="TR.TEST.BLOCK1" role="watermark" spanRef="TR.TEST.SPAN2">TEST FİLİGRANI</tr:sourceBlock>
+    <tr:sourceSpan id="TR.TEST.SPAN3" page="3" lineStart="5" lineEnd="9"/>
+    <tr:sourceBlock id="TR.TEST.BLOCK2" role="toc" spanRef="TR.TEST.SPAN3">İçindekiler örneği</tr:sourceBlock>
+    <tr:amendmentAnnotation id="TR.TEST.ANN1" scopeRef="TR.TEST.M6_A" action="added" revisionDate="2026-06-01" reference="TEST-000">Özgün ek işareti.</tr:amendmentAnnotation>
+    <tr:amendmentAnnotation id="TR.TEST.ANN2" scopeRef="TR.TEST.M6.F1.Bm" action="repealed" revisionDate="2026-06-01">Özgün mülga işareti.</tr:amendmentAnnotation>
+    <tr:legalTemporalEvent id="TR.TEST.EVENT1" scopeRef="TR.TEST.M6" kind="transition" reviewStatus="proposed" date="2027-07-31">Örnek geçiş olayı</tr:legalTemporalEvent>
+    <tr:legalTemporalEvent id="TR.TEST.EVENT2" scopeRef="TR.TEST.G1" kind="applicability" reviewStatus="proposed" date="2027-07-31">Aynı gün farklı kapsama ilişkin örnek</tr:legalTemporalEvent>
+    <tr:legalTemporalEvent id="TR.TEST.EVENT3" scopeRef="TR.TEST" kind="commencement" reviewStatus="unverified" dateExpression="Yayımı tarihinde">Yayım tarihi doğrulanmadı.</tr:legalTemporalEvent>
+    <tr:legalTemporalEvent id="TR.TEST.EVENT4" scopeRef="TR.TEST.M6_A" kind="event-relative-due-date" reviewStatus="proposed" trigger="Örnek olaydan 15 gün sonra" dateExpression="P15D">Örnek göreli süre.</tr:legalTemporalEvent>
+    <tr:legalTemporalEvent id="TR.TEST.EVENT5" scopeRef="TR.TEST.M6_A" kind="recurring-filing" reviewStatus="proposed" recurrence="quarterly">Örnek üç aylık bildirim.</tr:legalTemporalEvent>
+    <tr:resourceReference id="TR.TEST.RESOURCE1" scopeRef="TR.TEST.M6_A" name="Haricen yayımlanan veri seti" state="externally-published-unresolved" archived="false"/>
+    <tr:structureChange id="TR.TEST.CHANGE1" action="move" time="2026-12-20T20:00:00+03:00" nodeRef="TR.TEST.TABLE1" toParentRef="TR.TEST.EK1.L1.N1.L2.Nc">Test tablo yer değiştirmesi; örnektir.</tr:structureChange>
+  </tr:reviewMetadata>
+</tr:legislation>

@@ -1,0 +1,71 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<tr:legislation xmlns:tr="urn:eyuik:legislation:tr:v1" schemaVersion="2.0" code="TAL-ORNEK" language="tr" id="TR.TAL-ORNEK">
+  <tr:metadata>
+    <tr:title>Sentetik test metni</tr:title>
+    <tr:shortTitle>Sentetik test metni</tr:shortTitle>
+    <tr:issuer>Sentetik test metni</tr:issuer>
+    <tr:source type="example"/>
+    <tr:file name="SENTETIK_TEST" sha256=""/>
+    <tr:version date="2026-11-01" mode="draft"/>
+    <tr:classification kind="talimat" form="mustakil" stage="taslak" publicationChannel="kurumsal"/>
+    <tr:draftMaterials>
+      <tr:generalJustification>Sentetik test metni</tr:generalJustification>
+    </tr:draftMaterials>
+  </tr:metadata>
+  <tr:book id="TR.TAL-ORNEK.K1" number="1" ordinal="BİRİNCİ" title="SENTETIK_TEST">
+    <tr:part id="TR.TAL-ORNEK.K1.P1" number="1" ordinal="BİRİNCİ" title="SENTETIK_TEST">
+      <tr:chapter id="TR.TAL-ORNEK.K1.P1.CH1" number="1" ordinal="BİRİNCİ" title="SENTETIK_TEST">
+        <tr:article id="TR.TAL-ORNEK.M1" number="1" kind="normal" temporary="false" heading="SENTETIK_TEST">
+          <tr:paragraph id="TR.TAL-ORNEK.M1.F1" number="1">
+            <tr:text>Sentetik test metni</tr:text>
+          </tr:paragraph>
+        </tr:article>
+        <tr:article id="TR.TAL-ORNEK.M2" number="2" kind="normal" temporary="false" heading="SENTETIK_TEST">
+          <tr:paragraph id="TR.TAL-ORNEK.M2.F1" number="1">
+            <tr:text>Sentetik test metni</tr:text>
+            <tr:item level="bent" label="a" id="TR.TAL-ORNEK.M2.F1.Ba">
+              <tr:text>Sentetik test metni</tr:text>
+            </tr:item>
+            <tr:item level="bent" label="b" id="TR.TAL-ORNEK.M2.F1.Bb">
+              <tr:text>Sentetik test metni</tr:text>
+            </tr:item>
+            <tr:item level="bent" label="c" id="TR.TAL-ORNEK.M2.F1.Bc">
+              <tr:text>Sentetik test metni</tr:text>
+              <tr:item level="alt-bent" number="1" id="TR.TAL-ORNEK.M2.F1.Bc.A1">
+                <tr:text>Sentetik test metni</tr:text>
+              </tr:item>
+              <tr:item level="alt-bent" number="2" id="TR.TAL-ORNEK.M2.F1.Bc.A2">
+                <tr:text>Sentetik test metni</tr:text>
+              </tr:item>
+            </tr:item>
+          </tr:paragraph>
+        </tr:article>
+        <tr:article id="TR.TAL-ORNEK.M3" number="3" kind="normal" temporary="false" heading="SENTETIK_TEST">
+          <tr:paragraph id="TR.TAL-ORNEK.M3.F1" number="1">
+            <tr:text>Sentetik test metni</tr:text>
+          </tr:paragraph>
+        </tr:article>
+        <tr:article id="TR.TAL-ORNEK.M4" number="4" kind="normal" temporary="false" heading="SENTETIK_TEST">
+          <tr:paragraph id="TR.TAL-ORNEK.M4.F1" number="1">
+            <tr:text>Sentetik test metni</tr:text>
+          </tr:paragraph>
+        </tr:article>
+      </tr:chapter>
+    </tr:part>
+  </tr:book>
+  <tr:annexes>
+    <tr:annex id="TR.TAL-ORNEK.EK1" number="1">
+      <tr:title>Sentetik test metni</tr:title>
+      <tr:table caption="Sadece ornek">
+        <tr:row>
+          <tr:cell>Sentetik test metni</tr:cell>
+          <tr:cell>Sentetik test metni</tr:cell>
+        </tr:row>
+        <tr:row>
+          <tr:cell>Sentetik test metni</tr:cell>
+          <tr:cell>Sentetik test metni</tr:cell>
+        </tr:row>
+      </tr:table>
+    </tr:annex>
+  </tr:annexes>
+</tr:legislation>

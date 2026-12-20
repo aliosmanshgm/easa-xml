@@ -17,6 +17,7 @@ const NUMBER=/^[1-9][0-9]*(?:\/[A-ZÇĞİÖŞÜ])?$/;
 const ISO=/^\d{4}-\d{2}-\d{2}$/;
 const BENT=/^([abcçdefgğhıijklmnoöprsştuüvyz])\1*$/;
 const ALLOWED={legislation:['metadata','preamble','book','part','chapter','article','segment','annexes'],book:['part','chapter','article'],part:['chapter','article'],chapter:['article','segment'],article:['paragraph','amendment','explanation'],paragraph:['text','item','closing','references'],item:['text','item','closing','references'],segment:['heading','text'],annexes:['annex'],annex:['title','text','resource','table','form','technicalBody','subAnnex','references','correspondence'],technicalBody:['unit','requirement','guidance','definition','subAnnex','text','table','form','resource'],unit:['unit','requirement','guidance','definition','subAnnex','text','table','form','resource'],requirement:['text','provision','table','form','resource','references','correspondence'],guidance:['text','provision','table','resource','references','correspondence'],definition:['text','provision','references'],provision:['text','provision','table','resource','references','correspondence'],form:['field'],table:['row'],row:['cell'],amendment:['description','target','quotedProvision'],metadata:['title','shortTitle','issuer','source','file','version','classification','legalBasis','draftMaterials','editorialNotes'],draftMaterials:['generalJustification','articleJustification','opinionForm','opinionEvaluation','comparisonTable','impactAnalysis','budgetImpactForm']};
+const EXTRA={legislation:['reviewMetadata'],paragraph:['numberedList','table','resource'],item:['numberedList','table','resource'],annex:['numberedList'],subAnnex:['title','text','resource','table','form','technicalBody','subAnnex','references','correspondence','numberedList'],technicalBody:['numberedList'],unit:['numberedList'],requirement:['numberedList','subAnnex'],guidance:['numberedList','subAnnex','targetRef'],definition:['numberedList','table','resource','subAnnex'],provision:['numberedList','subAnnex'],numberedList:['entry'],entry:['text','numberedList','table','resource','references'],table:['footnote'],cell:['run','footnoteRef'],reviewMetadata:['sourceSpan','sourceBlock','amendmentAnnotation','legalTemporalEvent','resourceReference','structureChange']};
 const directs=(node,name)=>Array.from(node?.children||[]).filter(x=>x.localName===name&&x.namespaceURI===NS);
 const first=(node,name)=>directs(node,name)[0]||null;
 const str=(x,n)=>first(x,n)?.textContent?.trim()||'';
@@ -32,8 +33,8 @@ function validateXml(xml,{allowLegacy=true}={}){
  if(dom.getElementsByTagName('parsererror').length){fail('XML','/',dom.getElementsByTagName('parsererror')[0].textContent.slice(0,240));return {valid:false,errors,warnings,info,stats};}
  const main=dom.documentElement;
  if(main?.localName!=='legislation'||main.namespaceURI!==NS){fail('ROOT','/','Türkiye mevzuatı kök elemanı veya namespace geçersiz.');return {valid:false,errors,warnings,info,stats};}
- const version=attr(main,'schemaVersion'),legacy=version==='1.0',technical=version==='2.1';
- if(!['2.0','2.1'].includes(version)&&!(legacy&&allowLegacy))fail('SCHEMA','/','Desteklenen TR XML şema sürümleri: 1.0, 2.0, 2.1.');
+ const version=attr(main,'schemaVersion'),legacy=version==='1.0',v22=version==='2.2',technical=version==='2.1'||v22;
+ if(!['2.0','2.1','2.2'].includes(version)&&!(legacy&&allowLegacy))fail('SCHEMA','/','Desteklenen TR XML şema sürümleri: 1.0, 2.0, 2.1, 2.2.');
  const meta=first(main,'metadata'),classification=first(meta,'classification');
  if(!meta)fail('METADATA','/','Mevzuat üst bilgileri bulunamadı.');
  const code=attr(main,'code');if(!code)fail('CODE','/','Mevzuat kodu eksik.');
@@ -55,15 +56,15 @@ function validateXml(xml,{allowLegacy=true}={}){
  const used=new Set(),articleIds=[];
  const hasId=(node,where)=>{
    const id=attr(node,'id');if(!id){fail('ID',where,'Kimlik alanı eksik.');return;}
-   if(!/^[\p{L}_][\p{L}\p{N}_.:-]*$/u.test(id))warn('ID',where,'Kimlik XML ID biçiminde olmayabilir: '+id);
+   if(!/^[\p{L}_][\p{L}\p{N}_.:-]*$/u.test(id))(v22?fail:warn)('ID',where,'Kimlik XML ID biçiminde olmayabilir: '+id);
    if(used.has(id))fail('DUP_ID',where,'Yinelenen mevzuat kimliği: '+id);
    used.add(id);
  };
  hasId(main,'legislation');
- function checkChildren(node,where){if(legacy)return;const allowed=ALLOWED[node.localName];if(!allowed)return;for(const ch of Array.from(node.children)){if(ch.namespaceURI!==NS||!allowed.includes(ch.localName))fail('ELEMENT',where,'Desteklenmeyen eleman: '+ch.nodeName);}}
+ function checkChildren(node,where){if(legacy)return;const base=ALLOWED[node.localName];const extra=v22?EXTRA[node.localName]||[]:[];const allowed=base?[...base,...extra]:v22&&EXTRA[node.localName]?extra:null;if(!allowed)return;for(const ch of Array.from(node.children)){if(ch.namespaceURI!==NS||!allowed.includes(ch.localName))fail('ELEMENT',where,'Desteklenmeyen eleman: '+ch.nodeName);}}
  function paragraph(par,where,frame){stats.paragraphs++;hasId(par,where);const pn=attr(par,'number');
    if(frame&&pn)fail('FRAME_PAR',where,'Çerçeve maddelerde fıkra numaralandırılmaz (m.13/2).');
-   if(!frame&&!legacy&&!pn)fail('PAR_NUMBER',where,'Normal/ek/geçici maddelerin fıkraları numaralı olmalıdır.');
+   if(!frame&&!legacy&&!pn)(v22?warn:fail)('PAR_NUMBER',where,'Normal/ek/geçici maddelerin fıkraları numaralı olmalıdır.');
    if(pn&&!/^[1-9][0-9]*$/.test(pn))fail('PAR_NUMBER',where,'Fıkra pozitif tam sayı olmalıdır.');
    const bents=directs(par,'item');bents.forEach((b,i)=>{
      stats.bents++;const w=where+' / '+attr(b,'label')+')';hasId(b,w);
@@ -85,7 +86,7 @@ function validateXml(xml,{allowLegacy=true}={}){
    if(!NUMBER.test(no))fail('ARTICLE_NUMBER',where,'Madde numarası örn. 9 veya 9/A olmalıdır.');
    const ak=attr(a,'kind')||(attr(a,'temporary')==='true'?'gecici':'normal');
    if(!KINDS.includes(ak))fail('ARTICLE_KIND',where,'Madde türü tanımlı değil.');
-   if(!legacy&&ak!=='cerceve'&&!attr(a,'heading').trim())fail('HEADING',where,'Normal, ek ve geçici maddelerde başlık zorunludur (m.14).');
+   if(!legacy&&ak!=='cerceve'&&!attr(a,'heading').trim())(v22?warn:fail)('HEADING',where,'Normal, ek ve geçici maddelerde başlık zorunludur (m.14).');
    if(!legacy&&ak==='cerceve'&&attr(a,'heading').trim())fail('FRAME_HEADING',where,'Çerçeve maddelerin başlığı bulunmaz (m.14).');
    if(ak==='cerceve'&&form==='mustakil')warn('FRAME_FORM',where,'Müstakil düzenlemede çerçeve madde bulundu, kaynağı kontrol edin.');
    if(ak!=='cerceve'&&form==='cerceve')warn('FRAME_FORM',where,'Çerçeve düzenlemede normal madde bulunuyor olabilir (yürürlük/yürütme maddeleri de çerçeve biçimindedir).');
@@ -128,7 +129,7 @@ function validateXml(xml,{allowLegacy=true}={}){
    stats.annexes++;hasId(node,where);checkChildren(node,where);
    if(!attr(node,'number'))fail('ANNEX_NUMBER',where,'Ek numarası eksik.');
    if(!str(node,'title'))warn('ANNEX_TITLE',where,'Ek başlığı bulunamadı.');
-   if(!directs(node,'text').length&&!directs(node,'table').length&&!directs(node,'resource').length&&!directs(node,'form').length&&!directs(node,'technicalBody').length&&!directs(node,'subAnnex').length)fail('ANNEX_EMPTY',where,'Ek içeriği boş.');
+   if(!directs(node,'text').length&&!directs(node,'table').length&&!directs(node,'resource').length&&!directs(node,'form').length&&!directs(node,'technicalBody').length&&!directs(node,'subAnnex').length&&!(v22&&directs(node,'numberedList').length))fail('ANNEX_EMPTY',where,'Ek içeriği boş.');
    for(const tb of directs(node,'technicalBody'))checkTechnical(tb,where+'/technicalBody');
    for(const sa of directs(node,'subAnnex'))checkAnnex(sa,where+'/subAnnex '+attr(sa,'number'));
  }
@@ -151,9 +152,51 @@ function validateXml(xml,{allowLegacy=true}={}){
  if(!legacy&&stage==='taslak'&&attr(classification,'budgetImpactExpected')==='true'&&!first(first(meta,'draftMaterials'),'budgetImpactForm'))fail('BUDGET_IMPACT','metadata/draftMaterials','Bütçe etkisi işaretlenen taslakta bütçe etki formu referansı yok (m.10/1, m.27).');
  if(!legacy&&stage==='taslak'&&str(meta,'title')&&str(meta,'title')!==str(meta,'title').toLocaleUpperCase('tr-TR'))warn('TITLE_CASE','metadata/title','Taslak adı büyük harflerle yazılmalı (m.11).');
  if(!legacy&&channel==='resmi-gazete'&&['talimat','yonerge'].includes(kind))warn('CHANNEL','metadata/classification','Resmî Gazete düzenleyici işlem adlandırması ve özel dayanağı ayrıca kontrol edilmeli (m.11/4).');
+ if(v22){
+   if(!root.EasaTrV22Preflight)fail('XSD_RULES','/','v2.2 yapısal kontrol modülü eksik.');else root.EasaTrV22Preflight.check(main,fail);
+   const ids=new Map(),nodes=Array.from(main.getElementsByTagNameNS(NS,'*'));
+   ids.set(attr(main,'id'),main);
+   for(const n of nodes){const id=attr(n,'id');if(id){if(ids.has(id))fail('DUP_ID',id,'Yinelenen XML kimliği: '+id);ids.set(id,n);if(!/^[\p{L}_][\p{L}\p{N}_.-]*$/u.test(id))fail('ID',id,'Geçersiz XML kimliği: '+id);}
+     checkChildren(n,n.localName);
+     for(const [a,b] of [['sourcePage','sourcePageEnd'],['sourceLineStart','sourceLineEnd'],['page','pageEnd'],['lineStart','lineEnd']])if(attr(n,b)&&(!attr(n,a)||Number(attr(n,b))<Number(attr(n,a))))fail('RANGE',id||n.localName,'Kaynak aralığı geçersiz.');
+     if(['technicalBody','unit','numberedList','entry'].includes(n.localName)&&!n.children.length)fail('EMPTY',id||n.localName,'Boş yapısal düğüm.');
+     if(['numberedList','entry','sourceSpan','sourceBlock','legalTemporalEvent','amendmentAnnotation','resourceReference','structureChange'].includes(n.localName)&&!id)fail('ID',n.localName,'Kimlik gerekli.');
+     if(n.localName==='entry'&&!attr(n,'marker'))fail('MARKER',id,'Özgün liste işareti eksik.');
+     if(n.localName==='resource'||n.localName==='resourceReference'){const state=attr(n,'state'),url=attr(n,'url'),file=attr(n,'file');
+       if(!state&&!url&&!file)fail('RESOURCE',id,'Kaynak durumu veya dosya/URL gerekli.');
+       if(['true','1'].includes(attr(n,'archived'))&&!file)fail('RESOURCE',id,'Arşivlenmiş kaynak için dosya gerekli.');if(attr(n,'sha256')&&!/^[a-f0-9]{64}$/i.test(attr(n,'sha256')))fail('HASH',id,'Geçersiz kaynak SHA-256.');
+       if(state==='embedded'&&!file||state==='external-url'&&!/^https?:\/\/[^\s/]+/i.test(url)||['externally-published-unresolved','not-provided'].includes(state)&&(!attr(n,'name')||url||file||attr(n,'archived')==='true'))fail('RESOURCE',id,'Kaynak durumu ile dosya/URL tutarsız.');
+     }
+     if(n.localName==='legalTemporalEvent'){
+       if(!['date','dateExpression','recurrence','trigger'].some(a=>attr(n,a)))fail('TEMPORAL',id,'Tarih veya ifade gerekli.');
+       if(attr(n,'kind')==='recurring-filing'&&!attr(n,'recurrence')||attr(n,'kind')==='event-relative-due-date'&&!attr(n,'trigger'))fail('TEMPORAL',id,'Süre ifadesi eksik.');
+       if(attr(n,'kind')==='commencement'&&/yayım/i.test(attr(n,'dateExpression'))&&!published&&attr(n,'date'))fail('TEMPORAL',id,'Yayım tarihi bilinmeden kesin yürürlük tarihi türetilemez.');
+     }
+     if(n.localName==='guidance'){const targetKeys=new Set();for(const t of directs(n,'targetRef')){const k=attr(t,'targetDocument')+'|'+attr(t,'code');if(targetKeys.has(k))fail('TARGET_DUPLICATE',id,'Tekrarlanan teknik hedef: '+attr(t,'code'));targetKeys.add(k);}}
+     if(n.localName==='sourceSpan'){const box=['x','y','width','height'].map(a=>attr(n,a));if(box.some(Boolean)&&(!box.every(Boolean)||!attr(n,'page')||Number(box[0])<0||Number(box[1])<0||Number(box[2])<=0||Number(box[3])<=0))fail('SOURCE_BBOX',id,'PDF geometrisi eksik veya geçersiz.');if(!attr(n,'page')&&!attr(n,'lineStart'))fail('SOURCE_LOCATION',id,'Kaynak sayfa veya satır konumu gerekli.');}
+     if(n.localName==='table'){
+       if(['true','1'].includes(attr(n,'continued'))&&(!attr(n,'sourcePage')||Number(attr(n,'sourcePageEnd'))<=Number(attr(n,'sourcePage'))||!attr(n,'sourcePageEnd')))fail('TABLE_CONTINUATION',id,'Devam tablosu sayfa aralığı geçersiz.');
+       const footnotes=new Set(directs(n,'footnote').map(f=>attr(f,'id')));for(const f of n.getElementsByTagNameNS(NS,'footnoteRef'))if(!footnotes.has(attr(f,'ref')))fail('TABLE_FOOTNOTE',id,'Dipnot aynı tablodaki dipnota bağlanmalı.');
+       const rows=directs(n,'row'),occupied=new Set(),cols=Number(attr(n,'columnCount')||0);
+       if(cols>5000)fail('TABLE_LIMIT',id,'Sütun sınırı aşıldı.');
+       rows.forEach((row,ri)=>{let cursor=1;for(const cell of directs(row,'cell')){while(occupied.has(ri+':'+cursor))cursor++;const c=Number(attr(cell,'column')||cursor),w=Number(attr(cell,'colSpan')||1),h=Number(attr(cell,'rowSpan')||1);
+       if(![c,w,h].every(x=>Number.isInteger(x)&&x>0&&x<=5000)||w*h>100000||ri+h>rows.length||cols&&c+w-1>cols){fail('TABLE_SPAN',id,'Hücre aralığı geçersiz.');continue;}
+       for(let a=ri;a<ri+h;a++)for(let b=c;b<c+w;b++){const k=a+':'+b;if(occupied.has(k))fail('TABLE_OVERLAP',id,'Çakışan hücre.');occupied.add(k);}cursor=c+w;}}); 
+       if(cols>0&&cols<=5000&&rows.length*cols<=500000)rows.forEach((row,ri)=>{for(let c=1;c<=cols;c++)if(!occupied.has(ri+':'+c)){fail('TABLE_GAP',id,'Açık tablo hücresi.');break;}});
+     }
+   }
+   for(const n of nodes)for(const a of ['nodeRef','scopeRef','spanRef','sourceSpanRef','toParentRef','articleRef','ref'])if(attr(n,a)&&!ids.has(attr(n,a))&&['targetRef','sourceSpan','sourceBlock','amendmentAnnotation','legalTemporalEvent','resourceReference','structureChange','footnoteRef','articleJustification'].includes(n.localName))fail('REFERENCE',n.localName,'Çözülemeyen iç atıf: '+attr(n,a));
+   const normTypes=new Set(['legislation','book','part','chapter','article','paragraph','item','segment','annex','subAnnex','unit','requirement','guidance','definition','provision','numberedList','entry']);
+   for(const n of nodes){const scope=ids.get(attr(n,'scopeRef')),target=ids.get(attr(n,'nodeRef')),span=ids.get(attr(n,'sourceSpanRef')||attr(n,'spanRef'));
+     if(['amendmentAnnotation','legalTemporalEvent','resourceReference'].includes(n.localName)&&scope&&!normTypes.has(scope.localName))fail('REFERENCE_KIND',n.localName,'Atıf yapılan kapsam normatif düğüm olmalı.');
+     if(n.localName==='targetRef'&&target&&!['requirement','guidance','provision'].includes(target.localName))fail('REFERENCE_KIND',n.localName,'AMC/GM hedefi teknik hüküm olmalı.');
+     if(span&&span.localName!=='sourceSpan')fail('REFERENCE_KIND',n.localName,'Kaynak konumu atfı sourceSpan olmalı.');
+   }
+   const nums=directs(first(main,'annexes'),'annex').map(n=>attr(n,'number'));if(new Set(nums).size!==nums.length)fail('ANNEX_NUMBER','annexes','Tekrarlanan ek numarası.');
+ }
  if(legacy)info.push({code:'LEGACY',message:'v1.0 arşiv XML’i aynen korunur; not kimlikleri değiştirilmez.'});
  return {valid:!errors.length,errors,warnings,info,stats,version,classification:{kind,form,stage,channel}};
 }
-root.EasaTrSchema={validateXml,ALPHABET,TYPES,FORMS,STAGES,CHANNELS,KINDS,version:'2.1'};
+root.EasaTrSchema={validateXml,ALPHABET,TYPES,FORMS,STAGES,CHANNELS,KINDS,version:'2.2'};
 if(typeof module!=='undefined'&&module.exports)module.exports=root.EasaTrSchema;
 })(typeof window!=='undefined'?window:globalThis);

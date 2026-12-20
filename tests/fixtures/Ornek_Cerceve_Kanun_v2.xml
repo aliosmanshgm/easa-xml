@@ -1,0 +1,39 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<tr:legislation xmlns:tr="urn:eyuik:legislation:tr:v1" schemaVersion="2.0" code="ORNEK-KANUN-C" language="tr" id="TR.ORNEK-KANUN-C">
+  <tr:metadata>
+    <tr:title>Sentetik test metni</tr:title>
+    <tr:shortTitle>Sentetik test metni</tr:shortTitle>
+    <tr:issuer>Sentetik test metni</tr:issuer>
+    <tr:source type="example"/>
+    <tr:file name="SENTETIK_TEST" sha256=""/>
+    <tr:version date="2026-11-01" mode="draft"/>
+    <tr:classification kind="kanun" form="cerceve" stage="taslak" publicationChannel="bilinmiyor"/>
+    <tr:draftMaterials>
+      <tr:generalJustification>Sentetik test metni</tr:generalJustification>
+      <tr:articleJustification articleRef="TR.ORNEK-KANUN-C.M1">Sentetik test metni</tr:articleJustification>
+      <tr:articleJustification articleRef="TR.ORNEK-KANUN-C.M2">Sentetik test metni</tr:articleJustification>
+      <tr:articleJustification articleRef="TR.ORNEK-KANUN-C.M3">Sentetik test metni</tr:articleJustification>
+      <tr:impactAnalysis file="SENTETIK_TEST">Sentetik test metni</tr:impactAnalysis>
+    </tr:draftMaterials>
+  </tr:metadata>
+  <tr:article number="1" kind="cerceve" temporary="false" id="TR.ORNEK-KANUN-C.M1">
+    <tr:paragraph id="TR.ORNEK-KANUN-C.M1.F0">
+      <tr:text>Sentetik test metni</tr:text>
+    </tr:paragraph>
+    <tr:amendment action="degistir">
+      <tr:description>Sentetik test metni</tr:description>
+      <tr:target legislation="ORNEK-KANUN" article="5"/>
+      <tr:quotedProvision>Sentetik test metni</tr:quotedProvision>
+    </tr:amendment>
+  </tr:article>
+  <tr:article number="2" kind="cerceve" temporary="false" id="TR.ORNEK-KANUN-C.M2">
+    <tr:paragraph id="TR.ORNEK-KANUN-C.M2.F0">
+      <tr:text>Sentetik test metni</tr:text>
+    </tr:paragraph>
+  </tr:article>
+  <tr:article number="3" kind="cerceve" temporary="false" id="TR.ORNEK-KANUN-C.M3">
+    <tr:paragraph id="TR.ORNEK-KANUN-C.M3.F0">
+      <tr:text>Sentetik test metni</tr:text>
+    </tr:paragraph>
+  </tr:article>
+</tr:legislation>

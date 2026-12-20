@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<tr:legislation xmlns:tr="urn:eyuik:legislation:tr:v1" schemaVersion="2.0" code="GEN-ORNEK" language="tr" id="TR.GEN-ORNEK">
+  <tr:metadata>
+    <tr:title/>
+    <tr:shortTitle>Sentetik test metni</tr:shortTitle>
+    <tr:issuer>Sentetik test metni</tr:issuer>
+    <tr:source type="example"/>
+    <tr:file name="SENTETIK_TEST" sha256=""/>
+    <tr:version date="2026-11-01" mode="draft"/>
+    <tr:classification kind="genelge" form="mustakil" stage="taslak" publicationChannel="kurumsal"/>
+  </tr:metadata>
+  <tr:segment id="TR.GEN-ORNEK.S1" order="1">
+    <tr:heading>Sentetik test metni</tr:heading>
+    <tr:text>Sentetik test metni</tr:text>
+  </tr:segment>
+  <tr:segment id="TR.GEN-ORNEK.S2" order="2">
+    <tr:heading>Sentetik test metni</tr:heading>
+    <tr:text>Sentetik test metni</tr:text>
+  </tr:segment>
+</tr:legislation>

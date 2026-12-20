@@ -1,0 +1,83 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<tr:legislation xmlns:tr="urn:eyuik:legislation:tr:v1" schemaVersion="2.1" code="SHT-OPS" language="tr" id="TR.SHT-OPS.EK21.ORNEK">
+  <tr:metadata>
+    <tr:title>Sentetik test metni</tr:title>
+    <tr:shortTitle>Sentetik test metni</tr:shortTitle>
+    <tr:issuer>Sentetik test metni</tr:issuer>
+    <tr:source type="document-upload"/>
+    <tr:file name="SENTETIK_TEST" sha256="47c38760b922b92325d75a85960b04258fda2f08cd8557e067bc4ec58ac5c83f" mimeType="application/pdf"/>
+    <tr:version date="belgede-belirtilmedi" mode="orneklendirme"/>
+    <tr:classification kind="talimat" form="mustakil" stage="yayinlanmis" publicationChannel="kurumsal"/>
+    <tr:editorialNotes>Sentetik test metni</tr:editorialNotes>
+  </tr:metadata>
+  <tr:chapter id="TR.SHT-OPS.CH2" number="2" ordinal="İKİNCİ" title="SENTETIK_TEST" sourcePage="4">
+    <tr:article id="TR.SHT-OPS.M7" number="7" kind="normal" heading="SENTETIK_TEST" sourcePage="4">
+      <tr:paragraph id="TR.SHT-OPS.M7.F1" number="1" sourcePages="4">
+        <tr:text>Sentetik test metni</tr:text>
+      </tr:paragraph>
+    </tr:article>
+  </tr:chapter>
+  <tr:annexes>
+    <tr:annex id="TR.SHT-OPS.EK1" number="1" originalLabel="EK-1" kind="definitions" sourcePage="9">
+      <tr:title>Sentetik test metni</tr:title>
+      <tr:technicalBody>
+        <tr:unit id="TR.SHT-OPS.EK1.DEF" kind="group" code="DEFINITIONS" title="SENTETIK_TEST" sourcePage="9">
+          <tr:definition id="TR.SHT-OPS.EK1.DEF.2a" label="2a" marker="2a)" term="SENTETIK_TEST" sourcePage="9" amendmentMarker="Ek">
+            <tr:text>Sentetik test metni</tr:text>
+            <tr:provision id="TR.SHT-OPS.EK1.DEF.2a.a" label="a" marker="a)" kind="point" sourcePage="9" amendmentMarker="Ek">
+              <tr:text>Sentetik test metni</tr:text>
+            </tr:provision>
+          </tr:definition>
+        </tr:unit>
+      </tr:technicalBody>
+    </tr:annex>
+    <tr:annex id="TR.SHT-OPS.EK2" number="2" originalLabel="EK-2" kind="external" sourcePage="27">
+      <tr:title>Sentetik test metni</tr:title>
+      <tr:text>Sentetik test metni</tr:text>
+    </tr:annex>
+    <tr:annex id="TR.SHT-OPS.EK3" number="3" originalLabel="EK-3" kind="technical" legalEffect="binding" sourcePage="28">
+      <tr:title>Sentetik test metni</tr:title>
+      <tr:technicalBody>
+        <tr:unit id="TR.SHT-OPS.EK3.PART-ORO" kind="part" code="ORO" title="SENTETIK_TEST" sourcePage="28">
+          <tr:unit id="TR.SHT-OPS.EK3.ORO.GEN" kind="subpart" code="GEN" title="SENTETIK_TEST" sourcePage="28">
+            <tr:unit id="TR.SHT-OPS.EK3.ORO.GEN.1" kind="section" code="1" title="SENTETIK_TEST" sourcePage="28">
+              <tr:requirement id="TR.SHT-OPS.EK3.ORO.GEN.105" code="ORO.GEN.105" title="SENTETIK_TEST" kind="national-technical" sourcePage="28">
+                <tr:text>Sentetik test metni</tr:text>
+              </tr:requirement>
+              <tr:requirement id="TR.SHT-OPS.EK3.ORO.GEN.110" code="ORO.GEN.110" title="SENTETIK_TEST" kind="national-technical" sourcePage="28">
+                <tr:provision id="TR.SHT-OPS.EK3.ORO.GEN.110.a" label="a" marker="a)" kind="clause" sourcePage="28">
+                  <tr:text>Sentetik test metni</tr:text>
+                </tr:provision>
+                <tr:provision id="TR.SHT-OPS.EK3.ORO.GEN.110.b" label="b" marker="b)" kind="clause" sourcePage="28">
+                  <tr:text>Sentetik test metni</tr:text>
+                </tr:provision>
+              </tr:requirement>
+            </tr:unit>
+          </tr:unit>
+        </tr:unit>
+      </tr:technicalBody>
+    </tr:annex>
+    <tr:annex id="TR.SHT-OPS.EK4" number="4" originalLabel="EK-4" kind="technical" legalEffect="binding" sourcePage="75">
+      <tr:title>Sentetik test metni</tr:title>
+      <tr:technicalBody>
+        <tr:unit id="TR.SHT-OPS.EK4.CAT" kind="part" code="CAT" title="SENTETIK_TEST" sourcePage="75">
+          <tr:unit id="TR.SHT-OPS.EK4.CAT.GEN" kind="subpart" code="GEN" title="SENTETIK_TEST" sourcePage="75">
+            <tr:unit id="TR.SHT-OPS.EK4.CAT.GEN.1" kind="section" code="1" title="SENTETIK_TEST" sourcePage="75">
+              <tr:requirement id="TR.SHT-OPS.EK4.CAT.GEN.MPA.100" code="CAT.GEN.MPA.100" title="SENTETIK_TEST" kind="national-technical" sourcePage="75">
+                <tr:provision id="TR.SHT-OPS.EK4.CAT.GEN.MPA.100.a" label="a" marker="a)" kind="clause" sourcePage="75" amendmentMarker="Değişik">
+                  <tr:text>Sentetik test metni</tr:text>
+                  <tr:provision id="TR.SHT-OPS.EK4.CAT.GEN.MPA.100.a.1" label="1" marker="1)" kind="point" sourcePage="75" amendmentMarker="Değişik">
+                    <tr:text>Sentetik test metni</tr:text>
+                  </tr:provision>
+                  <tr:provision id="TR.SHT-OPS.EK4.CAT.GEN.MPA.100.a.2" label="2" marker="2)" kind="point" sourcePage="75" amendmentMarker="Değişik">
+                    <tr:text>Sentetik test metni</tr:text>
+                  </tr:provision>
+                </tr:provision>
+              </tr:requirement>
+            </tr:unit>
+          </tr:unit>
+        </tr:unit>
+      </tr:technicalBody>
+    </tr:annex>
+  </tr:annexes>
+</tr:legislation>

@@ -1,4 +1,4 @@
-/* Havacilik Mevzuati Hub v3.12.2 - regulation annex recognition (XSD v2.1).
+/* Havacilik Mevzuati Hub v3.13.0 - regulation annex recognition (XSD v2.1).
  * Source-preserving, user-reviewed candidate extraction. Not legal certification.
  * Original textual fragments are retained in sourceText for review; the upload
  * also archives the untouched original file in Google Drive.
@@ -11,6 +11,16 @@ const fold=s=>clean(s).replace(/\s+/g,' ');
 const escId=s=>String(s||'').normalize('NFKC').replace(/[^a-zA-Z0-9_.:-]+/g,'.').replace(/\.+/g,'.').replace(/\.$/,'');
 const regexAnnex=/^EK\s*[-–—]?\s*(\d{1,2})(?![\d.])(?:\s*\(([^)]{2,85})\))?\s*$/i;
 const regexAnnexHeader=/^EK\s*[-–—]\s*(\d{1,2})\s*\((Part-[^)]{3,90})\)?\s*$/i;
+// Inline annex headings; reject narrative references and TOC entry numerals.
+const inlineAnnex=/^(?:\((Değişik|Ek):\s*[^)]{1,120}\)\s*)?[Ee][Kk]\s*[.\-–—]?\s*(\d{1,2})(?![\d.])(?:\s*[-–—:]\s*([A-ZÇĞİÖŞÜ].{3,})|\s+([A-ZÇĞİÖŞÜ].{6,}))$/;
+function annexHeading(t){
+ const a=regexAnnex.exec(t)||regexAnnexHeader.exec(t);
+ if(a)return {number:a[1],part:a[2]||'',label:t,title:''};
+ const m=inlineAnnex.exec(t);if(!m)return null;
+ const title=m[3]||m[4];
+ if(/\b(?:maddesi|bendinde|gerekliliğinin|kapsamında|uyarınca|gereği)\b/i.test(title.slice(0,55))||/\s\d{1,3}\s*$/.test(title)||/[.;]$/.test(title))return null;
+ return {number:m[2],part:'',label:t,title,revision:m[1]||''};
+}
 const regexNested=/^(?:EK|Eklenti)\s*[-–—]?\s*(\d{1,2}(?:\.\d{1,3})?)\s*[-–—]?\s*(.*)$/i;
 const regexUnit=/^(?:ALT\s*B[ÖO]L[ÜU]M|ALTB[ÖO]L[ÜU]M|B[ÖO]L[ÜU]M)\s*[-–]?\s*([A-ZÇĞİÖŞÜ0-9]+)\s*[-–:.]?\s*(.*)$/i;
 const regexRequirement=/^((?:[A-Z][A-Z0-9]{0,12}\.){1,5}\d{2,4}[A-Z0-9]*)\s*(?:[.\s–—-]+\s*|$)(.*)$/i;
@@ -43,6 +53,19 @@ function allowedCodeFamilies(label,rows){
  }
  return found;
 }
+function readGuidance(s){
+ const h=/^((?:AMC|GM|CS)(?:\s*(?:No\s*)?\d+)?\s+)(.*)$/i.exec(s);if(!h)return null;
+ const code='(?:[A-Z0-9]{1,12}\\.){1,5}[A-Z0-9]*\\d[A-Z0-9]*(?:\\([A-Za-z0-9]+\\)\\d*)*';
+ const full=new RegExp('^('+code+')','i'), first=full.exec(h[2]);if(!first)return null;
+ let rest=h[2].slice(first[0].length),head=h[1]+first[0],targets=[first[0]],base=first[0].split('(')[0];
+ while(true){
+  const sep=/^\s*(,|ve|and|\/)\s*/i.exec(rest);if(!sep)break;
+  const tail=rest.slice(sep[0].length), next=full.exec(tail), short=/^(?:\([A-Za-z0-9]+\)\d*)+/.exec(tail);
+  const m=next||short;if(!m)break;const v=next?m[0]:base+m[0];if(next)base=m[0].split('(')[0];targets.push(v);
+  head+=rest.slice(0,sep[0].length+m[0].length);rest=tail.slice(m[0].length);
+ }
+ const out=[s,head,rest.replace(/^\s*[-–—:]?\s*/,'')];out.targets=[...new Set(targets)];return out;
+}
 function canonicalCode(code){return clean(code).toUpperCase().replace(/\s/g,'');}
 function isHeadingTail(t){
  const x=clean(t);
@@ -52,7 +75,7 @@ function isHeadingTail(t){
  if(/^\([a-zçğıöşü0-9]{1,4}\)\s*\(?[0-9]{1,3}\)?\s*(?:maddesi|maddesine|bendi|bendinde)/i.test(x))return false;
  return true;
 }
-const toRows=input=>Array.isArray(input)?input.map(x=>typeof x==='string'?{text:clean(x),page:0}:{text:clean(x?.text),page:Number(x?.page)||0}):String(input||'').split(/\r?\n/).map(text=>({text:clean(text),page:0}));
+const toRows=input=>Array.isArray(input)?input.map(x=>typeof x==='string'?{text:clean(x),page:0}:{...x,text:clean(x?.text),page:Number(x?.page)||0}):String(input||'').split(/\r?\n/).map(text=>({text:clean(text),page:0}));
 function headerNumber(rows){
   // PDF.js combines fragments on the same baseline before handing us lines.
   // In SHT-CAM the publication title and "EK-3 (Part-MD)" are printed on
@@ -86,10 +109,13 @@ function headerNumber(rows){
 }
 function splitSource(input){
   const rows=toRows(input),allPages=rows.some(x=>x.page>0),annexes=[];let active=null,lastPage=0,bucket=[],main=[];
-  const seen=new Map(),perPage=new Map();
+  const seen=new Map(),perPage=new Map(),tocPages=new Set();let inToc=false;
   if(allPages){
     for(const row of rows){if(!perPage.has(row.page))perPage.set(row.page,[]);perPage.get(row.page).push(row.text);}
-    for(const [page,lines] of perPage){const candidates=new Set([...lines.slice(0,6),...lines.slice(-5)].map(fold).filter(x=>x.length>6&&x.length<200));
+    for(const [page,lines] of perPage){
+      const top=lines.slice(0,12);if(top.some(t=>/^İÇİNDEKİLER$/i.test(t))&&top.some(t=>/SAYFA REVİZYON/i.test(t)))inToc=true;
+      if(inToc&&top.some(t=>/SAYFA REVİZYON/i.test(t))){tocPages.add(page);continue;}else if(inToc)inToc=false;
+      const candidates=new Set([...lines.slice(0,6),...lines.slice(-5)].map(fold).filter(x=>x.length>6&&x.length<200));
       for(const x of candidates){if(!seen.has(x))seen.set(x,new Set());seen.get(x).add(page);}}
   }
   const isRunning=row=>{
@@ -100,6 +126,7 @@ function splitSource(input){
   };
   const tidyBucket=rows=>allPages?rows.filter(row=>!isRunning(row)):rows;
   const flush=()=>{if(!bucket.length)return;
+    if(tocPages.has(bucket[0].page)){bucket=[];return;}
     // Most PDFs start an annex at the top of a new page. Some consolidated
     // regulations start the next annex halfway down a page (SHT-OPS EK-9).
     // Detect a standalone annex heading anywhere on the page, but not an
@@ -108,24 +135,25 @@ function splitSource(input){
     const candidates=[];
     let nextAnnex=active?Number(active.number)+1:1;
     for(let i=0;i<bucket.length;i++){
-      const a=regexAnnex.exec(bucket[i].text)||regexAnnexHeader.exec(bucket[i].text);
+      const a=annexHeading(bucket[i].text);
       // Sequential annexes are structural headings. A standalone reference to
       // EK-8 in EK-3 (SHT-OPS p.37) must not jump over EK-4 through EK-7.
       // On mid-page headings also require an uppercase heading on the next line.
-      if(!a||Number(a[1])!==nextAnnex)continue;
+      if(!a||Number(a.number)!==nextAnnex)continue;
+      if(!active && nextAnnex===1 && bucket.slice(0,i).some(r=>/^(?:EKLER\s*:|Talimat Ekleri)$/i.test(r.text)) && i>8)continue;
       const following=bucket.slice(i+1).find(r=>r.text)?.text||'';
       const looksTitle=following.length>3 && (following.toLocaleUpperCase('tr-TR')===following || /^(?:\(Part-|PART|B[ÖO]L[ÜU]M|TANIMLAR)/i.test(following));
-      if(i>6&&!looksTitle)continue;
-      candidates.push({index:i,number:a[1],part:a[2]||'',label:bucket[i].text});
+      if(i>6&&!looksTitle&&!a.title)continue;
+      candidates.push({index:i,...a});
       nextAnnex++;
     }
     if(candidates.length && (!m || Number(candidates[0].number) >= Number(m.number))){
       let offset=0;
       for(const c of candidates){
-        if(active)active.rows.push(...tidyBucket(bucket.slice(offset,c.index)));
+        if(active){const lead=tidyBucket(bucket.slice(offset,c.index));if(lead.some(r=>!/^(?:T\.C\.|ULAŞTIRMA VE ALTYAPI BAKANLIĞI|Sivil Havacılık Genel Müdürlüğü)$/i.test(r.text)))active.rows.push(...lead);}
         else main.push(...tidyBucket(bucket.slice(offset,c.index)));
         if(!active || Number(c.number)>Number(active.number)){
-          active={number:c.number,originalLabel:c.label,code:c.part,page:bucket[c.index].page||0,rows:[],sourceText:''};
+          active={number:c.number,originalLabel:c.label,code:c.part,title:c.title,revision:c.revision,page:bucket[c.index].page||0,rows:[],sourceText:''};
           annexes.push(active);
         }
         offset=c.index;
@@ -170,7 +198,7 @@ function splitSource(input){
   for(let i=0;i<numbers.length;i++){
     if(numbers[i]!==i+1){issues.push('Ek numaralandırması eksik veya sırası bozuk: '+numbers.join(', ')+'. PDF/Word başlıklarını kontrol edin.');break;}
   }
-  const idx=main.findIndex(x=>/^EKLER\s*:\s*$/i.test(x.text));
+  const idx=main.findIndex(x=>/^(?:EKLER\s*:\s*|Talimat Ekleri)$/i.test(x.text));
   if(idx>=0){
     const declared=new Set();
     for(const row of main.slice(idx+1,idx+25)){
@@ -183,11 +211,12 @@ function splitSource(input){
       const missing=[...declared].filter(n=>!detected.has(n));
       if(missing.length)issues.push('Ana mevzuattaki EKLER listesinde '+[...declared].sort((a,b)=>a-b).join(', ')+
         ' numaralı ekler belirtilmiş ancak EK-'+missing.join(', EK-')+' algılanamadı. Hatalı hiyerarşi kaydedilemez.');
-      main=main.slice(0,idx);
+      
     }
+    if(annexes.length)main=main.slice(0,idx);
   }
   for(const a of annexes)a.sourceText=a.rows.map(x=>x.text).join('\n');
-  return {main,annexes,hasPages:allPages,issues};
+  return {main,annexes,hasPages:allPages,issues,tocPages:[...tocPages]};
 }
 function parseAnnex(input,opts={}){
  const rows=toRows(input.rows||input),number=String(opts.number||input.number||'1'),label=opts.originalLabel||input.originalLabel||'EK-'+number,page=opts.page||input.page||0;
@@ -203,7 +232,8 @@ function parseAnnex(input,opts={}){
  const warnings=[],items=[],initialCode=(label.match(/\bPart[- ]([A-Z0-9.]+)/i)?.[0]||opts.code||''),lowerTitle=title.toLocaleLowerCase('tr-TR');
  let kind='technical';
  if(/\bTANIMLAR\b/i.test(title))kind='definitions';
- if(/ayr[ıi]ca d[üu]zenlenmektedir|ayr[ıi] d[üu]zenlenecektir/i.test(sourceText.slice(0,750)))kind='external';
+ if(/ayr[ıi]ca d[üu]zenlenmektedir|ayr[ıi] d[üu]zenlenecektir|Formun güncel haline https?:/i.test(sourceText.slice(0,750)))kind='external';
+ if(kind==='technical'&&((opts.title&&!/AMC|GM|PART|BÖLÜM|TANIM/i.test(opts.title))||/Müfredat Tablosu/i.test(title)))kind='other';
  if(['technical','definitions','external','other'].includes(opts.kind))kind=opts.kind;
  const appendText=(node,text)=>{if(!node)return;node.text=fold((node.text||'')+' '+text);};
  const partFrom=(label.match(/Part[- ]([A-Z0-9.]+)/i)?.[1]||title.match(/B[ÖO]L[ÜU]M[- ]([A-Z0-9.]+)/i)?.[1]||'').trim();
@@ -213,7 +243,7 @@ function parseAnnex(input,opts={}){
  const allowedFamilies=allowedCodeFamilies(label,rows);
  const pageEnd=rows.reduce((m,r)=>Math.max(m,r.page||0),page);
  const critical=[],foreignCandidates=new Map();
- const doc={number,originalLabel:label,code:opts.code||input.code||'',title:fold(title),kind,page,pageEnd,allowedFamilies,items,sourceText,warnings,critical,stats:{units:0,requirements:0,guidance:0,definitions:0,provisions:0,ignoredReferences:0,innerAppendices:0},legalEffect:'undetermined'};
+ const doc={rows,number,originalLabel:label,revision:opts.revision||'',code:label.match(/\(Part-[^)]+\)/i)?.[0]?.slice(1,-1)||'',title:fold(title),kind,page,pageEnd,allowedFamilies,items,sourceText,warnings,critical,stats:{units:0,requirements:0,guidance:0,definitions:0,provisions:0,ignoredReferences:0,innerAppendices:0},legalEffect:'undetermined'};
  let scope=items,unitPath=[],last=null,provisionStack=[],leadText=[],innerAppendix=null;
  const reqCodes=new Map(),duplicateWarned=new Set();
  const reset=()=>{last=null;provisionStack=[];};
@@ -231,18 +261,18 @@ function parseAnnex(input,opts={}){
  }
  const isHeader=s=>/S[ÜU]REKL[İI]\s+U[ÇC]U[ŞS]A\s+ELVER[İI]ŞL[İI]L[İI]K\s+Y[ÖO]NET[İI]M[İI]/i.test(s)||/^U[ÇC]U[ŞS]\s+OPERASYONLARINA\s+Y[ÖO]NEL[İI]K\s+USUL/i.test(s);
  function isNoise(s){
-    return !s||/^\d+\s*\/\s*\d+$/.test(s)||/\.{5,}\s*\d*\s*$/.test(s)||/^SHT[- ](?:OPS|CAM)\s+Rev\.?\s*\d+/i.test(s)
+    return !s||/^(?:Sayfa\s+)?\d+\s*[\/|]\s*\d+$/i.test(s)||/\.{5,}\s*\d*\s*$/.test(s)||/^SHT[- ](?:OPS|CAM)\s+Rev\.?\s*\d+/i.test(s)
       ||isHeader(s)||/^İçindekiler$/i.test(s)||/^B[ÖO]L[ÜU]M\s+[A-Z]\s*[-–].*\.\.\./i.test(s)||/^[0-9A-Z.-]{4,}\s*\.{6,}/.test(s)
       ||/^(?:EK\s*[-–]?\s*\d+(?:\s*\([^)]*\))?|Part-[-A-Z0-9.]+)\s*$/i.test(s)&&!!rows.some(r=>r.page&&r.page!==page);
  }
  if(kind==='other'){
-   doc.items.push({type:'text',text:sourceText,page});
+   doc.items.push({type:'text',text:sourceText,page});doc.rawRows=rows;
    doc.warnings.push('Yapılandırılmayan ek metin olarak korundu; tablo/form/görsellerin aslı kaynak PDF/Word dosyasındadır.');
    return doc;
  }
  if(kind==='external'){
-    const external=rows.filter(r=>/ayr[ıi]ca d[üu]zenlenmektedir|ayr[ıi] d[üu]zenlenecektir/i.test(r.text)).map(r=>r.text);
-    doc.items.push({type:'text',text:external[0]||'Kaynak ekte düzenlemenin ayrıca yapıldığı belirtilmektedir.',page});doc.warnings.push('Bu ek haricî/ayrıca düzenlenen içeriğe işaret ediyor; sistem eksik metin uydurmaz.');return doc;
+    doc.rawRows=rows;const external=rows.filter(r=>/ayr[ıi]ca d[üu]zenlenmektedir|ayr[ıi] d[üu]zenlenecektir/i.test(r.text)).map(r=>r.text);
+    doc.items.push({type:'text',text:external[0]||sourceText,page});doc.warnings.push('Bu ek haricî/ayrıca düzenlenen içeriğe işaret ediyor; sistem eksik metin uydurmaz.');return doc;
  }
  if(kind==='definitions'){
     let definition=null,scopeDef=null;
@@ -288,7 +318,7 @@ function parseAnnex(input,opts={}){
    }
    if(isNoise(s)){if(s===label||regexAnnex.test(s))seenPageHeader.add(p);continue;}
    if(regexAnnex.test(s)||regexAnnexHeader.test(s))continue;
-   if(s===title)continue;
+   if(s===title||s===label)continue;
    const nested=regexNested.exec(s);
    // Inner appendices (e.g. EK-2.2 or an EK-1 inside Part-CAO.UAS)
    // are NOT sibling annexes and their tabular codes are not Part rules.
@@ -300,7 +330,7 @@ function parseAnnex(input,opts={}){
    }
    const ug=regexUnit.exec(s);
    // A new Part/section ends the previously collected appendix text.
-   if(innerAppendix && ug && /\bPart[- ]/i.test(ug[2]))innerAppendix=null;
+   if(innerAppendix && ((ug && /\bPart[- ]/i.test(ug[2]))||(/AMC\s+ve\s+GM/i.test(label)&&readGuidance(s))))innerAppendix=null;
    if(innerAppendix){appendText(innerAppendix,s);continue;}
    if(ug&&ug[1]===ug[1].toLocaleUpperCase('tr-TR')&&(!ug[2]||/^[A-ZÇĞİÖŞÜ0-9(]/.test(ug[2]))&&s.length<150){
      if(!/ALT/i.test(s) && /^Part[- ]/i.test(ug[2])){innerAppendix=null;
@@ -312,10 +342,11 @@ function parseAnnex(input,opts={}){
      unit(typ,ug[1],ug[2]||ug[1],p);continue;}
    const part=/^PART[- ]([A-Z0-9.]+)\b\s*(.*)$/i.exec(s);
    if(part && (!part[2] || (/^[A-ZÇĞİÖŞÜ0-9 .-]{0,55}$/.test(part[2]) && !/[;,:]$/.test(s)))){innerAppendix=null;if(!unitPath.length||unitPath[0].code!=='Part-'+part[1])unit('part','Part-'+part[1],part[2]||'Part-'+part[1],p);continue;}
-   const gm=regexGuidance.exec(s);
-   if(gm){const code=fold(gm[1]),kt=/^AMC/i.test(code)?'AMC':/^GM/i.test(code)?'GM':'CS';const targetCode=code.replace(/^(AMC|GM|CS)\s*\d*\s+/i,'').split(/[\s(]/)[0];
-     const belongs=!allowedFamilies.length||allowedFamilies.some(x=>canonicalCode(targetCode).startsWith(x));
-     if(belongs&&isHeadingTail(gm[2])){push({type:'guidance',id:id(stable+'.'+escId(code)),code,kind:kt,targetCode,title:fold(gm[2]),text:'',page:p,provisions:[],legalEffect:'undetermined'});doc.stats.guidance++;continue;}
+   const guideOnly=/AMC\s+ve\s+GM/i.test(label);
+   const gm=guideOnly?readGuidance(s):regexGuidance.exec(s);
+   if(gm){const code=fold(gm[1]),kt=/^AMC/i.test(code)?'AMC':/^GM/i.test(code)?'GM':'CS';const targetCode=gm.targets?.[0]?.split('(')[0]||code.replace(/^(AMC|GM|CS)\s*\d*\s+/i,'').split(/[\s(]/)[0];
+     const belongs=guideOnly||!allowedFamilies.length||allowedFamilies.some(x=>canonicalCode(targetCode).startsWith(x));
+     if(belongs&&isHeadingTail(gm[2])){push({type:'guidance',id:id(stable+'.'+escId(code)),code,kind:kt,targetCode,targets:gm.targets||[targetCode],title:fold(gm[2]),text:'',page:p,provisions:[],legalEffect:'undetermined'});doc.stats.guidance++;continue;}
      doc.stats.ignoredReferences++;appendText(provisionStack.at(-1)||last,s);continue;
    }
    const em=regexExplicit.exec(s);
@@ -330,7 +361,7 @@ function parseAnnex(input,opts={}){
      const pp={type:'provision',id:id(target.id+'.'+em[2]),label:em[2],marker:'('+em[2]+')',kind:'clause',title:'',text:fold(em[3]),page:p,children:[]};target.provisions.push(pp);last=target;provisionStack=[pp];doc.stats.provisions++;continue;
    }
    const rm=regexRequirement.exec(s);
-   if(rm && !/^\d+\./.test(s)){
+   if(rm && !guideOnly && !/^\d+\./.test(s)){
      const code=fold(rm[1]);
      const belongs=!allowedFamilies.length||allowedFamilies.some(x=>canonicalCode(code).startsWith(x));
      const plausible=isHeadingTail(rm[2]);
@@ -394,13 +425,13 @@ function parseAnnex(input,opts={}){
  // distinct foreign codes strongly suggest an omitted structural EK heading.
  for(const [family,codes] of rawForeign)if(allowedFamilies.length&&codes.size>=7)
    critical.push('EK-'+number+' içinde '+family+' ailesinden '+codes.size+' farklı kodlu başlık belirlendi; ek sınırı eksik/yanlış olabilir. PDF sayfalarını kontrol edin ve yeniden ayrıştırın.');
- if(doc.stats.requirements===0&&doc.stats.guidance===0){doc.warnings.push('Kodlu gereklilik tanınmadı; ek için kaynağı karşılaştırın.');if(!doc.items.some(n=>n.type==='text'))doc.items.push({type:'text',text:sourceText.slice(0,20000),page});}
+ if(doc.stats.requirements===0&&doc.stats.guidance===0){doc.warnings.push('Kodlu gereklilik tanınmadı; ek için kaynağı karşılaştırın.');if(!doc.items.some(n=>n.type==='text'))doc.items.push({type:'text',text:sourceText,page});}
  return doc;
 }
 function parseAnnexes(items,code){return (items||[]).map(a=>parseAnnex(a.rows||a,{...a,code}));}
 function enhanceXml(xml,annexes,code){
  const d=new DOMParser().parseFromString(xml,'application/xml');if(d.querySelector('parsererror'))throw Error('Mevzuat XML biçimi bozuk.');
- const r=d.documentElement;r.setAttribute('schemaVersion','2.1');
+ const r=d.documentElement;r.setAttribute('schemaVersion','2.2');
  // Existing v2.0 annexes are replaced only for the new import being generated.
  for(const a of Array.from(r.children).filter(n=>n.localName==='annexes'))r.removeChild(a);
  const el=(tag,attrs={})=>{const x=d.createElementNS(NS,'tr:'+tag);for(const [k,v] of Object.entries(attrs))if(v!==null&&v!==undefined&&v!=='')x.setAttribute(k,String(v));return x;};
@@ -417,7 +448,9 @@ function enhanceXml(xml,annexes,code){
    if(node.type==='requirement'||node.type==='guidance'){
      const attrs={id:node.id,code:node.code,title:node.title||'',sourcePage:node.page||'',legalEffect:node.legalEffect||'undetermined'};
      if(node.type==='requirement')attrs.kind='national-technical';else{attrs.kind=node.kind;attrs.targetCode=node.targetCode||'';}
-     const x=el(node.type,attrs);p.appendChild(x);if(node.text)addText(x,node.text);for(const sub of node.provisions||[])mk(x,sub);return;
+     const x=el(node.type,attrs);p.appendChild(x);if(node.text)addText(x,node.text);for(const sub of node.provisions||[])mk(x,sub);
+     if(node.type==='guidance')for(const target of [...new Set(node.targets||[])])if(target)x.appendChild(el('targetRef',{code:target}));
+     return;
    }
    if(node.type==='provision'){
      const x=el('provision',{id:node.id,label:node.label,marker:node.marker,kind:node.kind||'clause',sourcePage:node.page||''});p.appendChild(x);if(node.text)addText(x,node.text);for(const sub of node.children||[])mk(x,sub);if(!x.children.length)addText(x,'');return;
@@ -427,15 +460,40 @@ function enhanceXml(xml,annexes,code){
    }
  };
  if(annexes?.length){const node=el('annexes');r.appendChild(node);for(const a of annexes){
-   const x=el('annex',{id:escId('TR.'+code+'.EK'+a.number),number:a.number,code:a.code||'',originalLabel:a.originalLabel||'EK-'+a.number,kind:a.kind||'text',legalEffect:a.legalEffect||'undetermined',sourcePage:a.page||''});node.appendChild(x);
+   const x=el('annex',{id:escId('TR.'+code+'.EK'+a.number),number:a.number,code:a.code||'',originalLabel:a.originalLabel||'EK-'+a.number,kind:a.kind||'text',legalEffect:a.legalEffect||'undetermined',sourcePage:a.page||'',sourcePageEnd:a.pageEnd||'',revisionMarker:a.revision?a.originalLabel.match(/^\([^)]*\)/)?.[0]:''});node.appendChild(x);
    const title=el('title');title.textContent=a.title||'Ek '+a.number;x.appendChild(title);
-   if(a.kind==='external')addText(x,a.items.map(i=>i.text).join('\n')||'Kaynak ek ayrıca düzenlenmektedir.');
+   if(a.kind==='external'){
+      addText(x,a.sourceText);
+      const url=a.sourceText.match(/https?:\/\/[^\s<>]+/)?.[0];
+      x.appendChild(el('resource',{name:a.title,state:url?'external-url':'externally-published-unresolved',url:url||'',archived:'false'}));
+   }
    else if(a.items.some(i=>['unit','requirement','guidance','definition'].includes(i.type))){const tb=el('technicalBody');x.appendChild(tb);for(const item of a.items)mk(tb,item);}
-   else addText(x,a.items.map(i=>i.text).filter(Boolean).join('\n')||a.sourceText||'Ek metni kaynak PDF üzerinden kontrol edilecektir.');
+   else {
+      const raw=a.rawRows||[], list=raw.filter(r=>/^(?:\d{1,3}|[a-zçğıöşü])\)\s+/.test(r.text));
+      if(raw.length&&list.length>=2&&raw.some(r=>/^\d{1,3}\)\s+/.test(r.text))){
+        let rootList=null,entry=null,nested=null,childEntry=null,seq=0;
+        const addEntry=(parent,marker,text,row)=>{const en=el('entry',{id:escId(x.getAttribute('id')+'.L'+(++seq)),marker,label:marker.slice(0,-1),sourcePage:row.page||''});parent.append(en);addText(en,text);return en;};
+        for(const row of raw){const t=row.text;if(t===a.originalLabel||t===a.title||/^(?:Sayfa\s+)?\d+\s*[\/|]\s*\d+$/i.test(t))continue;
+          const m=/^(\d{1,3}|[a-zçğıöşü])\)\s+(.*)$/.exec(t);
+          if(m&&/^\d+$/.test(m[1])){if(!rootList){rootList=el('numberedList',{id:escId(x.getAttribute('id')+'.LIST')});x.append(rootList);}entry=addEntry(rootList,m[1]+')',m[2],row);nested=childEntry=null;}
+          else if(m&&entry){if(!nested){nested=el('numberedList',{id:escId(x.getAttribute('id')+'.LIST'+(++seq))});entry.append(nested);}childEntry=addEntry(nested,m[1]+')',m[2],row);}
+          else if(childEntry||entry){const last=(childEntry||entry).lastElementChild;if(last?.localName==='text')last.textContent+='\n'+t;else addText(childEntry||entry,t);}
+          else addText(x,t);
+        }
+        if(!rootList)addText(x,a.sourceText);
+      } else addText(x,a.sourceText||a.items.map(i=>i.text).filter(Boolean).join('\n')||'');
+   }
+   if(a.tables?.length){
+     const merged=[];for(const t of a.tables){const prev=merged.at(-1);if(prev&&t.page===prev.end+1&&t.columns===prev.columns&&t.xs.every((v,i)=>Math.abs(v-prev.xs[i])<18)&&prev.bbox[1]<150&&t.bbox[3]>650){prev.end=t.page;prev.bbox=t.bbox;prev.rows.push(...t.rows.map(r=>({page:t.page,cells:r})));}else merged.push({...t,end:t.page,rows:t.rows.map(r=>({page:t.page,cells:r}))});}
+     for(const [i,t] of merged.entries()){
+       const table=el('table',{id:escId(x.getAttribute('id')+'.T'+(i+1)),columnCount:t.columns,sourcePage:t.page,sourcePageEnd:t.end,continued:t.end>t.page?'true':'false'});x.append(table);
+       for(const r of t.rows){const row=el('row',{sourcePage:r.page});table.append(row);for(const c of r.cells){const cell=el('cell',{column:c.column,colSpan:c.colSpan,rowSpan:c.rowSpan,sourcePage:r.page});cell.textContent=c.text;row.append(cell);}}
+     }
+   }
  }}
  const serialized=new XMLSerializer().serializeToString(d);
  return /^\s*<\?xml\b/i.test(serialized)?serialized:'<?xml version="1.0" encoding="utf-8"?>\n'+serialized;
 }
-root.EasaTrAnnexes={splitSource,parseAnnex,parseAnnexes,enhanceXml,allowedCodeFamilies,version:'3.12.2'};
+root.EasaTrAnnexes={splitSource,parseAnnex,parseAnnexes,enhanceXml,allowedCodeFamilies,version:'3.13.0'};
 if(typeof module!=='undefined'&&module.exports)module.exports=root.EasaTrAnnexes;
 })(typeof window!=='undefined'?window:globalThis);

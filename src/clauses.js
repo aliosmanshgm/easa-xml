@@ -35,7 +35,7 @@
   function outline(blocks) {
     const out=[], stack=[], used=new Map(), ctx={primary:null,previousGroup:null,lastRoot:null};
     for (const block of blocks || []) {
-      if (block && Array.isArray(block.rows)) {out.push({type:'table',rows:block.rows}); continue;}
+      if (block && Array.isArray(block.rows)) {out.push({type:'table',rows:block.rows,...(block.tableCells?{tableCells:block.tableCells}:{})}); continue;}
       if (!block || typeof block.t!=='string') continue;
       if (block.h) {out.push({type:'heading',text:block.t});stack.length=0;ctx.primary=null;continue;}
       const m=marker(block.t);

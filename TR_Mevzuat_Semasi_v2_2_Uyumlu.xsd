@@ -1,0 +1,958 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:tr="urn:eyuik:legislation:tr:v1" targetNamespace="urn:eyuik:legislation:tr:v1" elementFormDefault="qualified" attributeFormDefault="unqualified" version="2.2">
+  <xs:annotation>
+    <xs:documentation xml:lang="en">Turkish legislation interchange schema v2.2 – development candidate, XSD 1.0. Compatibility: existing supported versions remain accepted. Namespace, existing element names and identifiers are unchanged. New optional structures describe numbered lists, tables, source layout, amendments, temporal events, target references and review history. XML structure validation is not a legal-compliance or extraction-completeness check. Apply semantic checks using tools/validate_v22.py. No automatic migration of existing records.</xs:documentation>
+  </xs:annotation>
+  <xs:simpleType name="SchemaVersionType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="1.0"/>
+      <xs:enumeration value="2.0"/>
+      <xs:enumeration value="2.1"/>
+      <xs:enumeration value="2.2"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="NonBlankType">
+    <xs:restriction base="xs:string">
+      <xs:minLength value="1"/>
+      <xs:pattern value=".*\S.*"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="ArticleNumberType">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[1-9][0-9]*(/[A-ZÇĞİÖŞÜ])?"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="BentLabelType">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="a+|b+|c+|ç+|d+|e+|f+|g+|ğ+|h+|ı+|i+|j+|k+|l+|m+|n+|o+|ö+|p+|r+|s+|ş+|t+|u+|ü+|v+|y+|z+"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="DocumentKindType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="kanun"/>
+      <xs:enumeration value="cumhurbaskanligi-kararnamesi"/>
+      <xs:enumeration value="cumhurbaskani-karari"/>
+      <xs:enumeration value="yonetmelik"/>
+      <xs:enumeration value="karar"/>
+      <xs:enumeration value="teblig"/>
+      <xs:enumeration value="genelge"/>
+      <xs:enumeration value="talimat"/>
+      <xs:enumeration value="yonerge"/>
+      <xs:enumeration value="diger"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="FormType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="mustakil"/>
+      <xs:enumeration value="cerceve"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="StageType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="taslak"/>
+      <xs:enumeration value="yayinlanmis"/>
+      <xs:enumeration value="konsolide"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="PublicationChannelType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="resmi-gazete"/>
+      <xs:enumeration value="kurumsal"/>
+      <xs:enumeration value="diger"/>
+      <xs:enumeration value="bilinmiyor"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="ArticleKindType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="normal"/>
+      <xs:enumeration value="ek"/>
+      <xs:enumeration value="gecici"/>
+      <xs:enumeration value="cerceve"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="ProvisionStatusType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="aktif"/>
+      <xs:enumeration value="mulga"/>
+      <xs:enumeration value="iptal"/>
+      <xs:enumeration value="degistirilmis"/>
+      <xs:enumeration value="taslak"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="AmendmentActionType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="degistir"/>
+      <xs:enumeration value="ekle"/>
+      <xs:enumeration value="kaldir"/>
+      <xs:enumeration value="ibare-degistir"/>
+      <xs:enumeration value="yeniden-duzenle"/>
+      <xs:enumeration value="diger"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:element name="legislation" type="tr:LegislationType"/>
+  <xs:complexType name="LegislationType">
+    <xs:sequence>
+      <xs:element name="metadata" type="tr:MetadataType"/>
+      <xs:element name="preamble" type="xs:string" minOccurs="0"/>
+      <xs:choice minOccurs="1" maxOccurs="unbounded">
+        <xs:element name="book" type="tr:BookType"/>
+        <xs:element name="part" type="tr:PartType"/>
+        <xs:element name="chapter" type="tr:ChapterType"/>
+        <xs:element name="article" type="tr:ArticleType"/>
+        <xs:element name="segment" type="tr:SegmentType"/>
+      </xs:choice>
+      <xs:element name="annexes" type="tr:AnnexesType" minOccurs="0"/>
+      <xs:element name="reviewMetadata" type="tr:ReviewMetadataType" minOccurs="0"/>
+    </xs:sequence>
+    <xs:attribute name="schemaVersion" type="tr:SchemaVersionType" use="required"/>
+    <xs:attribute name="code" type="tr:NonBlankType" use="required"/>
+    <xs:attribute name="language" type="xs:language" use="required"/>
+    <xs:attribute name="id" type="xs:ID" use="required"/>
+  </xs:complexType>
+  <xs:complexType name="MetadataType">
+    <xs:sequence>
+      <xs:element name="title" type="xs:string"/>
+      <xs:element name="shortTitle" type="xs:string"/>
+      <xs:element name="issuer" type="xs:string"/>
+      <xs:element name="source" type="tr:SourceType"/>
+      <xs:element name="file" type="tr:FileType"/>
+      <xs:element name="version" type="tr:VersionType"/>
+      <xs:element name="classification" type="tr:ClassificationType" minOccurs="0"/>
+      <xs:element name="legalBasis" type="xs:string" minOccurs="0"/>
+      <xs:element name="draftMaterials" type="tr:DraftMaterialsType" minOccurs="0"/>
+      <xs:element name="editorialNotes" type="xs:string" minOccurs="0"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="SourceType">
+    <xs:attribute name="type" type="tr:NonBlankType" use="required"/>
+    <xs:attribute name="publicationDate" type="xs:date"/>
+    <xs:attribute name="number" type="xs:string"/>
+    <xs:attribute name="url" type="xs:anyURI"/>
+    <xs:attribute name="decisionNumber" type="xs:string"/>
+    <xs:attribute name="decisionDate" type="xs:date"/>
+  </xs:complexType>
+  <xs:complexType name="FileType">
+    <xs:attribute name="name" type="xs:string" use="required"/>
+    <xs:attribute name="sha256" type="xs:string" use="required"/>
+    <xs:attribute name="mimeType" type="xs:string"/>
+    <xs:attribute name="url" type="xs:anyURI"/>
+  </xs:complexType>
+  <xs:complexType name="VersionType">
+    <xs:attribute name="date" type="xs:string" use="required"/>
+    <xs:attribute name="mode" type="xs:string" use="required"/>
+    <xs:attribute name="effectiveDate" type="xs:date"/>
+    <xs:attribute name="validFrom" type="xs:date"/>
+    <xs:attribute name="validTo" type="xs:date"/>
+    <xs:attribute name="consolidationDate" type="xs:date"/>
+    <xs:attribute name="previousVersion" type="xs:string"/>
+    <xs:attribute name="applicabilityDate" type="xs:date"/>
+    <xs:attribute name="revisionDate" type="xs:date"/>
+    <xs:attribute name="revisionNumber" type="xs:string"/>
+  </xs:complexType>
+  <xs:complexType name="ClassificationType">
+    <xs:attribute name="kind" type="tr:DocumentKindType" use="required"/>
+    <xs:attribute name="form" type="tr:FormType" use="required"/>
+    <xs:attribute name="stage" type="tr:StageType" use="required"/>
+    <xs:attribute name="publicationChannel" type="tr:PublicationChannelType" use="required"/>
+    <xs:attribute name="budgetImpactExpected" type="xs:boolean"/>
+    <xs:attribute name="exemptionNote" type="xs:string"/>
+  </xs:complexType>
+  <xs:complexType name="DraftMaterialsType">
+    <xs:sequence>
+      <xs:element name="generalJustification" type="xs:string" minOccurs="0"/>
+      <xs:element name="articleJustification" type="tr:ArticleJustificationType" minOccurs="0" maxOccurs="unbounded"/>
+      <xs:element name="opinionForm" type="tr:ResourceRefType" minOccurs="0" maxOccurs="unbounded"/>
+      <xs:element name="opinionEvaluation" type="tr:ResourceRefType" minOccurs="0"/>
+      <xs:element name="comparisonTable" type="tr:ResourceRefType" minOccurs="0"/>
+      <xs:element name="impactAnalysis" type="tr:ResourceRefType" minOccurs="0"/>
+      <xs:element name="budgetImpactForm" type="tr:ResourceRefType" minOccurs="0"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="ArticleJustificationType">
+    <xs:simpleContent>
+      <xs:extension base="xs:string">
+        <xs:attribute name="articleRef" type="xs:string" use="required"/>
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+  <xs:complexType name="ResourceRefType">
+    <xs:simpleContent>
+      <xs:extension base="xs:string">
+        <xs:attribute name="file" type="xs:string"/>
+        <xs:attribute name="url" type="xs:anyURI"/>
+        <xs:attribute name="sha256" type="xs:string"/>
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+  <!-- Article 12: book > part > chapter > article. Lower levels may be omitted. -->
+  <xs:complexType name="BookType">
+    <xs:sequence>
+      <xs:choice minOccurs="1" maxOccurs="unbounded">
+        <xs:element name="part" type="tr:PartType"/>
+        <xs:element name="chapter" type="tr:ChapterType"/>
+        <xs:element name="article" type="tr:ArticleType"/>
+      </xs:choice>
+    </xs:sequence>
+    <xs:attributeGroup ref="tr:DivisionAttributes"/>
+  </xs:complexType>
+  <xs:complexType name="PartType">
+    <xs:sequence>
+      <xs:choice minOccurs="1" maxOccurs="unbounded">
+        <xs:element name="chapter" type="tr:ChapterType"/>
+        <xs:element name="article" type="tr:ArticleType"/>
+      </xs:choice>
+    </xs:sequence>
+    <xs:attributeGroup ref="tr:DivisionAttributes"/>
+  </xs:complexType>
+  <xs:complexType name="ChapterType">
+    <xs:sequence>
+      <xs:choice minOccurs="1" maxOccurs="unbounded">
+        <xs:element name="article" type="tr:ArticleType"/>
+        <xs:element name="segment" type="tr:SegmentType"/>
+      </xs:choice>
+    </xs:sequence>
+    <xs:attributeGroup ref="tr:DivisionAttributes"/>
+  </xs:complexType>
+  <xs:attributeGroup name="DivisionAttributes">
+    <xs:attribute name="number" type="xs:positiveInteger" use="required"/>
+    <xs:attribute name="ordinal" type="tr:NonBlankType" use="required"/>
+    <xs:attribute name="title" type="tr:NonBlankType" use="required"/>
+    <xs:attribute name="sourcePage" type="xs:positiveInteger"/>
+    <xs:attribute name="id" type="xs:ID" use="required"/>
+  </xs:attributeGroup>
+  <!-- Articles 13, 14, 16: MADDE, EK MADDE, GECICI MADDE and frame articles. -->
+  <xs:complexType name="ArticleType">
+    <xs:sequence>
+      <xs:choice minOccurs="0" maxOccurs="unbounded">
+        <xs:element name="paragraph" type="tr:ParagraphType"/>
+        <xs:element name="amendment" type="tr:AmendmentType"/>
+      </xs:choice>
+      <xs:element name="explanation" type="xs:string" minOccurs="0"/>
+    </xs:sequence>
+    <xs:attribute name="number" type="tr:ArticleNumberType" use="required"/>
+    <xs:attribute name="temporary" type="xs:boolean"/>
+    <xs:attribute name="kind" type="tr:ArticleKindType"/>
+    <xs:attribute name="heading" type="xs:string"/>
+    <xs:attribute name="id" type="xs:ID" use="required"/>
+    <xs:attribute name="sourcePage" type="xs:positiveInteger"/>
+    <xs:attribute name="status" type="tr:ProvisionStatusType"/>
+    <xs:attribute name="effectiveDate" type="xs:date"/>
+    <xs:attribute name="sourcePageEnd" type="xs:positiveInteger"/>
+    <xs:attribute name="sourceLineStart" type="xs:positiveInteger"/>
+    <xs:attribute name="sourceLineEnd" type="xs:positiveInteger"/>
+    <xs:attribute name="revisionDate" type="xs:date"/>
+    <xs:attribute name="amendmentReference" type="xs:string"/>
+    <xs:attribute name="revisionMarker" type="xs:string"/>
+  </xs:complexType>
+  <xs:complexType name="ParagraphType">
+    <xs:sequence>
+      <xs:element name="text" type="xs:string" minOccurs="0"/>
+      <xs:choice minOccurs="0" maxOccurs="unbounded">
+        <xs:element name="item" type="tr:BentType"/>
+        <xs:element name="numberedList" type="tr:NumberedListType"/>
+        <xs:element name="table" type="tr:TableType"/>
+        <xs:element name="resource" type="tr:AnnexResourceType"/>
+      </xs:choice>
+      <xs:element name="closing" type="xs:string" minOccurs="0"/>
+      <xs:element name="references" type="tr:ReferencesType" minOccurs="0"/>
+    </xs:sequence>
+    <xs:attribute name="id" type="xs:ID" use="required"/>
+    <xs:attribute name="sourcePages" type="xs:string"/>
+    <xs:attribute name="number" type="xs:positiveInteger"/>
+    <xs:attribute name="status" type="tr:ProvisionStatusType"/>
+    <xs:attribute name="sourcePage" type="xs:positiveInteger"/>
+    <xs:attribute name="sourcePageEnd" type="xs:positiveInteger"/>
+    <xs:attribute name="sourceLineStart" type="xs:positiveInteger"/>
+    <xs:attribute name="sourceLineEnd" type="xs:positiveInteger"/>
+    <xs:attribute name="revisionDate" type="xs:date"/>
+    <xs:attribute name="amendmentReference" type="xs:string"/>
+    <xs:attribute name="revisionMarker" type="xs:string"/>
+    <xs:attribute name="effectiveDate" type="xs:date"/>
+  </xs:complexType>
+  <xs:complexType name="BentType">
+    <xs:sequence>
+      <xs:element name="text" type="xs:string"/>
+      <xs:choice minOccurs="0" maxOccurs="unbounded">
+        <xs:element name="item" type="tr:AltBentType"/>
+        <xs:element name="numberedList" type="tr:NumberedListType"/>
+        <xs:element name="table" type="tr:TableType"/>
+        <xs:element name="resource" type="tr:AnnexResourceType"/>
+      </xs:choice>
+      <xs:element name="closing" type="xs:string" minOccurs="0"/>
+      <xs:element name="references" type="tr:ReferencesType" minOccurs="0"/>
+    </xs:sequence>
+    <xs:attribute name="id" type="xs:ID" use="required"/>
+    <xs:attribute name="sourcePages" type="xs:string"/>
+    <xs:attribute name="level" type="xs:string" fixed="bent" use="required"/>
+    <xs:attribute name="label" type="tr:BentLabelType" use="required"/>
+    <xs:attribute name="status" type="tr:ProvisionStatusType"/>
+    <xs:attribute name="sourcePage" type="xs:positiveInteger"/>
+    <xs:attribute name="sourcePageEnd" type="xs:positiveInteger"/>
+    <xs:attribute name="sourceLineStart" type="xs:positiveInteger"/>
+    <xs:attribute name="sourceLineEnd" type="xs:positiveInteger"/>
+    <xs:attribute name="revisionDate" type="xs:date"/>
+    <xs:attribute name="amendmentReference" type="xs:string"/>
+    <xs:attribute name="revisionMarker" type="xs:string"/>
+    <xs:attribute name="effectiveDate" type="xs:date"/>
+  </xs:complexType>
+  <xs:complexType name="AltBentType">
+    <xs:sequence>
+      <xs:element name="text" type="xs:string"/>
+      <xs:choice minOccurs="0" maxOccurs="unbounded">
+        <xs:element name="numberedList" type="tr:NumberedListType"/>
+        <xs:element name="table" type="tr:TableType"/>
+        <xs:element name="resource" type="tr:AnnexResourceType"/>
+      </xs:choice>
+      <xs:element name="closing" type="xs:string" minOccurs="0"/>
+      <xs:element name="references" type="tr:ReferencesType" minOccurs="0"/>
+    </xs:sequence>
+    <xs:attribute name="id" type="xs:ID" use="required"/>
+    <xs:attribute name="sourcePages" type="xs:string"/>
+    <xs:attribute name="level" type="xs:string" fixed="alt-bent" use="required"/>
+    <xs:attribute name="number" type="xs:positiveInteger" use="required"/>
+    <xs:attribute name="status" type="tr:ProvisionStatusType"/>
+    <xs:attribute name="sourcePage" type="xs:positiveInteger"/>
+    <xs:attribute name="sourcePageEnd" type="xs:positiveInteger"/>
+    <xs:attribute name="sourceLineStart" type="xs:positiveInteger"/>
+    <xs:attribute name="sourceLineEnd" type="xs:positiveInteger"/>
+    <xs:attribute name="revisionDate" type="xs:date"/>
+    <xs:attribute name="amendmentReference" type="xs:string"/>
+    <xs:attribute name="revisionMarker" type="xs:string"/>
+    <xs:attribute name="effectiveDate" type="xs:date"/>
+  </xs:complexType>
+  <!-- Article 21: optional structured citations retain the original reference text. -->
+  <xs:complexType name="ReferencesType">
+    <xs:sequence>
+      <xs:element name="reference" type="tr:ReferenceType" maxOccurs="unbounded"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="ReferenceType">
+    <xs:attribute name="rawText" type="tr:NonBlankType" use="required"/>
+    <xs:attribute name="targetCode" type="xs:string"/>
+    <xs:attribute name="targetDate" type="xs:date"/>
+    <xs:attribute name="targetNumber" type="xs:string"/>
+    <xs:attribute name="article" type="xs:string"/>
+    <xs:attribute name="paragraph" type="xs:string"/>
+    <xs:attribute name="bent" type="xs:string"/>
+    <xs:attribute name="altBent" type="xs:string"/>
+    <xs:attribute name="sentence" type="xs:positiveInteger"/>
+    <xs:attribute name="repealed" type="xs:boolean"/>
+    <xs:attribute name="annex" type="xs:string"/>
+    <xs:attribute name="technicalCode" type="xs:string"/>
+    <xs:attribute name="relatedInstrument" type="xs:string"/>
+  </xs:complexType>
+  <!-- Framework amendment: outer frame article has no heading/paragraph numbering. -->
+  <xs:complexType name="AmendmentType">
+    <xs:sequence>
+      <xs:element name="description" type="xs:string"/>
+      <xs:element name="target" type="tr:TargetType" minOccurs="0" maxOccurs="unbounded"/>
+      <xs:element name="quotedProvision" type="xs:string" minOccurs="0" maxOccurs="unbounded"/>
+    </xs:sequence>
+    <xs:attribute name="action" type="tr:AmendmentActionType" use="required"/>
+  </xs:complexType>
+  <xs:complexType name="TargetType">
+    <xs:attribute name="legislation" type="xs:string" use="required"/>
+    <xs:attribute name="article" type="xs:string"/>
+    <xs:attribute name="paragraph" type="xs:string"/>
+    <xs:attribute name="bent" type="xs:string"/>
+    <xs:attribute name="altBent" type="xs:string"/>
+    <xs:attribute name="sentence" type="xs:positiveInteger"/>
+  </xs:complexType>
+  <!-- Article 10(2): non-article subdivisions for general circulars/notices. -->
+  <xs:complexType name="SegmentType">
+    <xs:sequence>
+      <xs:element name="heading" type="xs:string" minOccurs="0"/>
+      <xs:element name="text" type="xs:string" minOccurs="1" maxOccurs="unbounded"/>
+    </xs:sequence>
+    <xs:attribute name="id" type="xs:ID" use="required"/>
+    <xs:attribute name="order" type="xs:positiveInteger"/>
+    <xs:attribute name="sourcePage" type="xs:positiveInteger"/>
+    <xs:attribute name="sourcePageEnd" type="xs:positiveInteger"/>
+    <xs:attribute name="sourceLineStart" type="xs:positiveInteger"/>
+    <xs:attribute name="sourceLineEnd" type="xs:positiveInteger"/>
+    <xs:attribute name="revisionDate" type="xs:date"/>
+    <xs:attribute name="amendmentReference" type="xs:string"/>
+    <xs:attribute name="revisionMarker" type="xs:string"/>
+    <xs:attribute name="effectiveDate" type="xs:date"/>
+  </xs:complexType>
+  <!-- v2.1: An annex may be a normative technical instrument, not just a form or attachment.
+       Keep the original annex label/code and nest technical Part/Section/Subpart/Rule
+       without forcing them into the MADDE > fikra > bent > alt bent tree. -->
+  <xs:simpleType name="AnnexKindType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="technical"/>
+      <xs:enumeration value="definitions"/>
+      <xs:enumeration value="mixed"/>
+      <xs:enumeration value="form"/>
+      <xs:enumeration value="table"/>
+      <xs:enumeration value="resource"/>
+      <xs:enumeration value="external"/>
+      <xs:enumeration value="other"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="TechUnitKindType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="part"/>
+      <xs:enumeration value="division"/>
+      <xs:enumeration value="chapter"/>
+      <xs:enumeration value="section"/>
+      <xs:enumeration value="subpart"/>
+      <xs:enumeration value="group"/>
+      <xs:enumeration value="other"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="RuleKindType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="IR"/>
+      <xs:enumeration value="national-technical"/>
+      <xs:enumeration value="CS"/>
+      <xs:enumeration value="other"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="GuidanceKindType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="AMC"/>
+      <xs:enumeration value="GM"/>
+      <xs:enumeration value="CS"/>
+      <xs:enumeration value="other"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="LegalEffectType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="binding"/>
+      <xs:enumeration value="acceptable-method"/>
+      <xs:enumeration value="guidance"/>
+      <xs:enumeration value="informative"/>
+      <xs:enumeration value="mixed"/>
+      <xs:enumeration value="undetermined"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="TechClauseKindType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="clause"/>
+      <xs:enumeration value="subclause"/>
+      <xs:enumeration value="point"/>
+      <xs:enumeration value="subpoint"/>
+      <xs:enumeration value="other"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="CorrespondenceRelationType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="adapted-from"/>
+      <xs:enumeration value="corresponds-to"/>
+      <xs:enumeration value="partly-corresponds"/>
+      <xs:enumeration value="differs-from"/>
+      <xs:enumeration value="references"/>
+      <xs:enumeration value="related-to"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="ReviewStatusType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="draft"/>
+      <xs:enumeration value="reviewed"/>
+      <xs:enumeration value="confirmed"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:complexType name="CorrespondenceType">
+    <xs:annotation>
+      <xs:documentation>Optional human-reviewed mapping. Never infer legal equivalence from code or source label alone.</xs:documentation>
+    </xs:annotation>
+    <xs:attribute name="targetSystem" type="tr:NonBlankType" use="required"/>
+    <xs:attribute name="targetDocument" type="xs:string"/>
+    <xs:attribute name="targetCode" type="tr:NonBlankType" use="required"/>
+    <xs:attribute name="relation" type="tr:CorrespondenceRelationType" use="required"/>
+    <xs:attribute name="reviewStatus" type="tr:ReviewStatusType" use="required"/>
+    <xs:attribute name="evidence" type="xs:string"/>
+  </xs:complexType>
+  <xs:complexType name="AnnexesType">
+    <xs:sequence>
+      <xs:element name="annex" type="tr:AnnexType" maxOccurs="unbounded"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="AnnexType">
+    <xs:sequence>
+      <xs:element name="title" type="xs:string"/>
+      <xs:choice minOccurs="1" maxOccurs="unbounded">
+        <xs:element name="text" type="xs:string"/>
+        <xs:element name="resource" type="tr:AnnexResourceType"/>
+        <xs:element name="table" type="tr:TableType"/>
+        <xs:element name="form" type="tr:AnnexFormType"/>
+        <xs:element name="technicalBody" type="tr:TechnicalBodyType"/>
+        <xs:element name="subAnnex" type="tr:AnnexType"/>
+        <xs:element name="numberedList" type="tr:NumberedListType"/>
+      </xs:choice>
+      <xs:element name="references" type="tr:ReferencesType" minOccurs="0"/>
+      <xs:element name="correspondence" type="tr:CorrespondenceType" minOccurs="0" maxOccurs="unbounded"/>
+    </xs:sequence>
+    <xs:attribute name="id" type="xs:ID" use="required"/>
+    <xs:attribute name="number" type="tr:NonBlankType" use="required"/>
+    <xs:attribute name="kind" type="tr:AnnexKindType"/>
+    <xs:attribute name="code" type="xs:string"/>
+    <xs:attribute name="originalLabel" type="xs:string"/>
+    <xs:attribute name="legalEffect" type="tr:LegalEffectType" default="undetermined"/>
+    <xs:attribute name="sourcePage" type="xs:positiveInteger"/>
+    <xs:attribute name="effectiveDate" type="xs:date"/>
+    <xs:attribute name="status" type="tr:ProvisionStatusType"/>
+    <xs:attribute name="sourcePageEnd" type="xs:positiveInteger"/>
+    <xs:attribute name="sourceLineStart" type="xs:positiveInteger"/>
+    <xs:attribute name="sourceLineEnd" type="xs:positiveInteger"/>
+    <xs:attribute name="revisionDate" type="xs:date"/>
+    <xs:attribute name="amendmentReference" type="xs:string"/>
+    <xs:attribute name="revisionMarker" type="xs:string"/>
+  </xs:complexType>
+  <xs:complexType name="TechnicalBodyType">
+    <xs:sequence>
+      <xs:choice minOccurs="1" maxOccurs="unbounded">
+        <xs:element name="unit" type="tr:TechnicalUnitType"/>
+        <xs:element name="requirement" type="tr:TechnicalRequirementType"/>
+        <xs:element name="guidance" type="tr:TechnicalGuidanceType"/>
+        <xs:element name="definition" type="tr:TechnicalDefinitionType"/>
+        <xs:element name="subAnnex" type="tr:AnnexType"/>
+        <xs:element name="text" type="xs:string"/>
+        <xs:element name="table" type="tr:TableType"/>
+        <xs:element name="form" type="tr:AnnexFormType"/>
+        <xs:element name="resource" type="tr:AnnexResourceType"/>
+        <xs:element name="numberedList" type="tr:NumberedListType"/>
+      </xs:choice>
+    </xs:sequence>
+  </xs:complexType>
+  <!-- Recursive and non-prescriptive depth for Part / Bolum / Altbolum / Kisim.
+       For example: one EK-6 can contain Part-ML.UAS, Part-CAO.UAS and Part-AR.UAS. -->
+  <xs:complexType name="TechnicalUnitType">
+    <xs:sequence>
+      <xs:choice minOccurs="1" maxOccurs="unbounded">
+        <xs:element name="unit" type="tr:TechnicalUnitType"/>
+        <xs:element name="requirement" type="tr:TechnicalRequirementType"/>
+        <xs:element name="guidance" type="tr:TechnicalGuidanceType"/>
+        <xs:element name="definition" type="tr:TechnicalDefinitionType"/>
+        <xs:element name="subAnnex" type="tr:AnnexType"/>
+        <xs:element name="text" type="xs:string"/>
+        <xs:element name="table" type="tr:TableType"/>
+        <xs:element name="form" type="tr:AnnexFormType"/>
+        <xs:element name="resource" type="tr:AnnexResourceType"/>
+        <xs:element name="numberedList" type="tr:NumberedListType"/>
+      </xs:choice>
+    </xs:sequence>
+    <xs:attribute name="id" type="xs:ID" use="required"/>
+    <xs:attribute name="kind" type="tr:TechUnitKindType" use="required"/>
+    <xs:attribute name="code" type="xs:string"/>
+    <xs:attribute name="title" type="xs:string" use="required"/>
+    <xs:attribute name="originalLabel" type="xs:string"/>
+    <xs:attribute name="sourcePage" type="xs:positiveInteger"/>
+    <xs:attribute name="sourcePageEnd" type="xs:positiveInteger"/>
+    <xs:attribute name="sourceLineStart" type="xs:positiveInteger"/>
+    <xs:attribute name="sourceLineEnd" type="xs:positiveInteger"/>
+    <xs:attribute name="revisionDate" type="xs:date"/>
+    <xs:attribute name="amendmentReference" type="xs:string"/>
+    <xs:attribute name="revisionMarker" type="xs:string"/>
+    <xs:attribute name="effectiveDate" type="xs:date"/>
+  </xs:complexType>
+  <!-- Source codes remain EXACT, e.g. M.A.201, CAMO.A.150, ML.UAS.906A,
+       AR.UAS.GEN.135A, CAT.GEN.MPA.100; do not coerce to MADDE numbers. -->
+  <xs:complexType name="TechnicalRequirementType">
+    <xs:sequence>
+      <xs:choice minOccurs="0" maxOccurs="unbounded">
+        <xs:element name="text" type="xs:string"/>
+        <xs:element name="provision" type="tr:TechnicalProvisionType"/>
+        <xs:element name="table" type="tr:TableType"/>
+        <xs:element name="form" type="tr:AnnexFormType"/>
+        <xs:element name="resource" type="tr:AnnexResourceType"/>
+        <xs:element name="references" type="tr:ReferencesType"/>
+        <xs:element name="correspondence" type="tr:CorrespondenceType"/>
+        <xs:element name="numberedList" type="tr:NumberedListType"/>
+        <xs:element name="subAnnex" type="tr:AnnexType"/>
+      </xs:choice>
+    </xs:sequence>
+    <xs:attribute name="id" type="xs:ID" use="required"/>
+    <xs:attribute name="code" type="tr:NonBlankType" use="required"/>
+    <xs:attribute name="title" type="xs:string"/>
+    <xs:attribute name="kind" type="tr:RuleKindType"/>
+    <xs:attribute name="legalEffect" type="tr:LegalEffectType" default="undetermined"/>
+    <xs:attribute name="sourcePage" type="xs:positiveInteger"/>
+    <xs:attribute name="effectiveDate" type="xs:date"/>
+    <xs:attribute name="status" type="tr:ProvisionStatusType"/>
+    <xs:attribute name="amendmentMarker" type="xs:string"/>
+    <xs:attribute name="sourcePageEnd" type="xs:positiveInteger"/>
+    <xs:attribute name="sourceLineStart" type="xs:positiveInteger"/>
+    <xs:attribute name="sourceLineEnd" type="xs:positiveInteger"/>
+    <xs:attribute name="revisionDate" type="xs:date"/>
+    <xs:attribute name="amendmentReference" type="xs:string"/>
+    <xs:attribute name="revisionMarker" type="xs:string"/>
+  </xs:complexType>
+  <!-- Source markers preserve '(a)', 'a)', '(ea)', '1)', '2a)', 'i)' as printed.
+       Unlike ordinary Turkish article numbering, technical labels are not
+       forced through the standard BentLabelType enum. -->
+  <xs:complexType name="TechnicalProvisionType">
+    <xs:sequence>
+      <xs:choice minOccurs="1" maxOccurs="unbounded">
+        <xs:element name="text" type="xs:string"/>
+        <xs:element name="provision" type="tr:TechnicalProvisionType"/>
+        <xs:element name="table" type="tr:TableType"/>
+        <xs:element name="resource" type="tr:AnnexResourceType"/>
+        <xs:element name="references" type="tr:ReferencesType"/>
+        <xs:element name="correspondence" type="tr:CorrespondenceType"/>
+        <xs:element name="numberedList" type="tr:NumberedListType"/>
+        <xs:element name="subAnnex" type="tr:AnnexType"/>
+      </xs:choice>
+    </xs:sequence>
+    <xs:attribute name="id" type="xs:ID" use="required"/>
+    <xs:attribute name="label" type="tr:NonBlankType" use="required"/>
+    <xs:attribute name="marker" type="tr:NonBlankType" use="required"/>
+    <xs:attribute name="kind" type="tr:TechClauseKindType"/>
+    <xs:attribute name="title" type="xs:string"/>
+    <xs:attribute name="sourcePage" type="xs:positiveInteger"/>
+    <xs:attribute name="legalEffect" type="tr:LegalEffectType" default="undetermined"/>
+    <xs:attribute name="effectiveDate" type="xs:date"/>
+    <xs:attribute name="status" type="tr:ProvisionStatusType"/>
+    <xs:attribute name="amendmentMarker" type="xs:string"/>
+    <xs:attribute name="sourcePageEnd" type="xs:positiveInteger"/>
+    <xs:attribute name="sourceLineStart" type="xs:positiveInteger"/>
+    <xs:attribute name="sourceLineEnd" type="xs:positiveInteger"/>
+    <xs:attribute name="revisionDate" type="xs:date"/>
+    <xs:attribute name="amendmentReference" type="xs:string"/>
+    <xs:attribute name="revisionMarker" type="xs:string"/>
+  </xs:complexType>
+  <xs:complexType name="TechnicalGuidanceType">
+    <xs:sequence>
+      <xs:choice minOccurs="0" maxOccurs="unbounded">
+        <xs:element name="text" type="xs:string"/>
+        <xs:element name="provision" type="tr:TechnicalProvisionType"/>
+        <xs:element name="table" type="tr:TableType"/>
+        <xs:element name="resource" type="tr:AnnexResourceType"/>
+        <xs:element name="references" type="tr:ReferencesType"/>
+        <xs:element name="correspondence" type="tr:CorrespondenceType"/>
+        <xs:element name="numberedList" type="tr:NumberedListType"/>
+        <xs:element name="subAnnex" type="tr:AnnexType"/>
+        <xs:element name="targetRef" type="tr:GuidanceTargetRefType"/>
+      </xs:choice>
+    </xs:sequence>
+    <xs:attribute name="id" type="xs:ID" use="required"/>
+    <xs:attribute name="code" type="tr:NonBlankType" use="required"/>
+    <xs:attribute name="kind" type="tr:GuidanceKindType" use="required"/>
+    <xs:attribute name="targetCode" type="xs:string"/>
+    <xs:attribute name="title" type="xs:string"/>
+    <xs:attribute name="legalEffect" type="tr:LegalEffectType" default="undetermined"/>
+    <xs:attribute name="sourcePage" type="xs:positiveInteger"/>
+    <xs:attribute name="status" type="tr:ProvisionStatusType"/>
+    <xs:attribute name="sourcePageEnd" type="xs:positiveInteger"/>
+    <xs:attribute name="sourceLineStart" type="xs:positiveInteger"/>
+    <xs:attribute name="sourceLineEnd" type="xs:positiveInteger"/>
+    <xs:attribute name="revisionDate" type="xs:date"/>
+    <xs:attribute name="amendmentReference" type="xs:string"/>
+    <xs:attribute name="revisionMarker" type="xs:string"/>
+    <xs:attribute name="effectiveDate" type="xs:date"/>
+  </xs:complexType>
+  <xs:complexType name="TechnicalDefinitionType">
+    <xs:sequence>
+      <xs:choice minOccurs="1" maxOccurs="unbounded">
+        <xs:element name="text" type="xs:string"/>
+        <xs:element name="provision" type="tr:TechnicalProvisionType"/>
+        <xs:element name="references" type="tr:ReferencesType"/>
+        <xs:element name="numberedList" type="tr:NumberedListType"/>
+        <xs:element name="table" type="tr:TableType"/>
+        <xs:element name="resource" type="tr:AnnexResourceType"/>
+        <xs:element name="subAnnex" type="tr:AnnexType"/>
+      </xs:choice>
+    </xs:sequence>
+    <xs:attribute name="id" type="xs:ID" use="required"/>
+    <xs:attribute name="label" type="tr:NonBlankType" use="required"/>
+    <xs:attribute name="marker" type="tr:NonBlankType" use="required"/>
+    <xs:attribute name="term" type="xs:string"/>
+    <xs:attribute name="sourcePage" type="xs:positiveInteger"/>
+    <xs:attribute name="status" type="tr:ProvisionStatusType"/>
+    <xs:attribute name="amendmentMarker" type="xs:string"/>
+    <xs:attribute name="sourcePageEnd" type="xs:positiveInteger"/>
+    <xs:attribute name="sourceLineStart" type="xs:positiveInteger"/>
+    <xs:attribute name="sourceLineEnd" type="xs:positiveInteger"/>
+    <xs:attribute name="revisionDate" type="xs:date"/>
+    <xs:attribute name="amendmentReference" type="xs:string"/>
+    <xs:attribute name="revisionMarker" type="xs:string"/>
+    <xs:attribute name="effectiveDate" type="xs:date"/>
+  </xs:complexType>
+  <xs:complexType name="AnnexFormType">
+    <xs:sequence>
+      <xs:element name="field" type="tr:AnnexFormFieldType" minOccurs="1" maxOccurs="unbounded"/>
+    </xs:sequence>
+    <xs:attribute name="title" type="xs:string"/>
+  </xs:complexType>
+  <xs:complexType name="AnnexFormFieldType">
+    <xs:simpleContent>
+      <xs:extension base="xs:string">
+        <xs:attribute name="name" type="tr:NonBlankType" use="required"/>
+        <xs:attribute name="label" type="xs:string"/>
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+  <xs:complexType name="AnnexResourceType">
+    <xs:attribute name="file" type="xs:string"/>
+    <xs:attribute name="mimeType" type="xs:string"/>
+    <xs:attribute name="sha256" type="xs:string"/>
+    <xs:attribute name="url" type="xs:anyURI"/>
+    <xs:attribute name="id" type="xs:ID"/>
+    <xs:attribute name="name" type="xs:string"/>
+    <xs:attribute name="state" type="tr:ResourceStateType"/>
+    <xs:attribute name="accessDate" type="xs:date"/>
+    <xs:attribute name="archived" type="xs:boolean"/>
+  </xs:complexType>
+  <xs:complexType name="TableType">
+    <xs:sequence>
+      <xs:element name="row" type="tr:TableRowType" maxOccurs="unbounded"/>
+      <xs:element name="footnote" type="tr:TableFootnoteType" minOccurs="0" maxOccurs="unbounded"/>
+    </xs:sequence>
+    <xs:attribute name="caption" type="xs:string"/>
+    <xs:attribute name="id" type="xs:ID"/>
+    <xs:attribute name="columnCount" type="xs:positiveInteger"/>
+    <xs:attribute name="sourcePage" type="xs:positiveInteger"/>
+    <xs:attribute name="sourcePageEnd" type="xs:positiveInteger"/>
+    <xs:attribute name="continued" type="xs:boolean"/>
+  </xs:complexType>
+  <xs:complexType name="TableRowType">
+    <xs:sequence>
+      <xs:element name="cell" type="tr:TableCellType" maxOccurs="unbounded"/>
+    </xs:sequence>
+    <xs:attribute name="id" type="xs:ID"/>
+    <xs:attribute name="role" type="tr:TableRoleType"/>
+    <xs:attribute name="sourcePage" type="xs:positiveInteger"/>
+    <xs:attribute name="sourcePageEnd" type="xs:positiveInteger"/>
+  </xs:complexType>
+  <xs:complexType name="GuidanceTargetRefType">
+    <xs:attribute name="code" type="tr:NonBlankType" use="required"/>
+    <xs:attribute name="targetDocument" type="xs:string"/>
+    <xs:attribute name="nodeRef" type="xs:IDREF"/>
+    <xs:attribute name="relation" type="tr:CorrespondenceRelationType"/>
+    <xs:attribute name="rawText" type="xs:string"/>
+  </xs:complexType>
+  <xs:complexType name="NumberedListType">
+    <xs:sequence>
+      <xs:element name="entry" type="tr:NumberedEntryType" maxOccurs="unbounded"/>
+    </xs:sequence>
+    <xs:attribute name="id" type="xs:ID" use="required"/>
+    <xs:attribute name="label" type="xs:string"/>
+  </xs:complexType>
+  <xs:complexType name="NumberedEntryType">
+    <xs:choice minOccurs="1" maxOccurs="unbounded">
+      <xs:element name="text" type="xs:string"/>
+      <xs:element name="numberedList" type="tr:NumberedListType"/>
+      <xs:element name="table" type="tr:TableType"/>
+      <xs:element name="resource" type="tr:AnnexResourceType"/>
+      <xs:element name="references" type="tr:ReferencesType"/>
+    </xs:choice>
+    <xs:attribute name="id" type="xs:ID" use="required"/>
+    <xs:attribute name="marker" type="tr:NonBlankType" use="required"/>
+    <xs:attribute name="label" type="xs:string"/>
+    <xs:attribute name="status" type="tr:ProvisionStatusType"/>
+    <xs:attribute name="sourcePage" type="xs:positiveInteger"/>
+    <xs:attribute name="sourcePageEnd" type="xs:positiveInteger"/>
+    <xs:attribute name="sourceLineStart" type="xs:positiveInteger"/>
+    <xs:attribute name="sourceLineEnd" type="xs:positiveInteger"/>
+    <xs:attribute name="revisionDate" type="xs:date"/>
+    <xs:attribute name="amendmentReference" type="xs:string"/>
+    <xs:attribute name="revisionMarker" type="xs:string"/>
+    <xs:attribute name="effectiveDate" type="xs:date"/>
+  </xs:complexType>
+  <xs:simpleType name="TableRoleType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="header"/>
+      <xs:enumeration value="body"/>
+      <xs:enumeration value="footer"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:complexType name="TableCellType" mixed="true">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element name="run" type="tr:InlineRunType"/>
+      <xs:element name="footnoteRef" type="tr:FootnoteRefType"/>
+    </xs:choice>
+    <xs:attribute name="id" type="xs:ID"/>
+    <xs:attribute name="column" type="xs:positiveInteger"/>
+    <xs:attribute name="rowSpan" type="xs:positiveInteger"/>
+    <xs:attribute name="colSpan" type="xs:positiveInteger"/>
+    <xs:attribute name="role" type="tr:TableRoleType"/>
+    <xs:attribute name="sourcePage" type="xs:positiveInteger"/>
+    <xs:attribute name="sourcePageEnd" type="xs:positiveInteger"/>
+  </xs:complexType>
+  <xs:complexType name="InlineRunType">
+    <xs:simpleContent>
+      <xs:extension base="xs:string">
+        <xs:attribute name="style" type="tr:InlineStyleType"/>
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+  <xs:simpleType name="InlineStyleType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="plain"/>
+      <xs:enumeration value="bold"/>
+      <xs:enumeration value="italic"/>
+      <xs:enumeration value="underline"/>
+      <xs:enumeration value="superscript"/>
+      <xs:enumeration value="subscript"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:complexType name="FootnoteRefType">
+    <xs:attribute name="ref" type="xs:IDREF" use="required"/>
+  </xs:complexType>
+  <xs:complexType name="TableFootnoteType">
+    <xs:simpleContent>
+      <xs:extension base="xs:string">
+        <xs:attribute name="id" type="xs:ID" use="required"/>
+        <xs:attribute name="marker" type="xs:string"/>
+        <xs:attribute name="sourcePage" type="xs:positiveInteger"/>
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+  <xs:simpleType name="ResourceStateType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="embedded"/>
+      <xs:enumeration value="external-url"/>
+      <xs:enumeration value="externally-published-unresolved"/>
+      <xs:enumeration value="not-provided"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:complexType name="ResourceReferenceType">
+    <xs:attribute name="scopeRef" type="xs:IDREF" use="required"/>
+    <xs:attributeGroup ref="tr:ResourceReferenceAttributes"/>
+  </xs:complexType>
+  <xs:attributeGroup name="ResourceReferenceAttributes">
+    <xs:attribute name="id" type="xs:ID" use="required"/>
+    <xs:attribute name="name" type="tr:NonBlankType" use="required"/>
+    <xs:attribute name="state" type="tr:ResourceStateType" use="required"/>
+    <xs:attribute name="file" type="xs:string"/>
+    <xs:attribute name="url" type="xs:anyURI"/>
+    <xs:attribute name="sha256" type="xs:string"/>
+    <xs:attribute name="accessDate" type="xs:date"/>
+    <xs:attribute name="archived" type="xs:boolean"/>
+  </xs:attributeGroup>
+  <xs:simpleType name="SourceRoleType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="content"/>
+      <xs:enumeration value="toc"/>
+      <xs:enumeration value="runningHeader"/>
+      <xs:enumeration value="runningFooter"/>
+      <xs:enumeration value="watermark"/>
+      <xs:enumeration value="pageNumber"/>
+      <xs:enumeration value="attachmentText"/>
+      <xs:enumeration value="unclassified"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:complexType name="SourceSpanType">
+    <xs:attribute name="id" type="xs:ID" use="required"/>
+    <xs:attribute name="nodeRef" type="xs:IDREF"/>
+    <xs:attribute name="page" type="xs:positiveInteger"/>
+    <xs:attribute name="pageEnd" type="xs:positiveInteger"/>
+    <xs:attribute name="lineStart" type="xs:positiveInteger"/>
+    <xs:attribute name="lineEnd" type="xs:positiveInteger"/>
+    <xs:attribute name="x" type="xs:decimal"/>
+    <xs:attribute name="y" type="xs:decimal"/>
+    <xs:attribute name="width" type="xs:decimal"/>
+    <xs:attribute name="height" type="xs:decimal"/>
+    <xs:attribute name="fingerprint" type="xs:string"/>
+  </xs:complexType>
+  <xs:complexType name="SourceBlockType">
+    <xs:simpleContent>
+      <xs:extension base="xs:string">
+        <xs:attribute name="id" type="xs:ID" use="required"/>
+        <xs:attribute name="role" type="tr:SourceRoleType" use="required"/>
+        <xs:attribute name="spanRef" type="xs:IDREF"/>
+        <xs:attribute name="note" type="xs:string"/>
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+  <xs:simpleType name="AnnotationActionType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="added"/>
+      <xs:enumeration value="amended"/>
+      <xs:enumeration value="repealed"/>
+      <xs:enumeration value="replaced"/>
+      <xs:enumeration value="effective-date"/>
+      <xs:enumeration value="other"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:complexType name="AmendmentAnnotationType">
+    <xs:simpleContent>
+      <xs:extension base="tr:NonBlankType">
+        <xs:attribute name="id" type="xs:ID" use="required"/>
+        <xs:attribute name="scopeRef" type="xs:IDREF" use="required"/>
+        <xs:attribute name="action" type="tr:AnnotationActionType" use="required"/>
+        <xs:attribute name="revisionDate" type="xs:date"/>
+        <xs:attribute name="effectiveDate" type="xs:date"/>
+        <xs:attribute name="reference" type="xs:string"/>
+        <xs:attribute name="sourceSpanRef" type="xs:IDREF"/>
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+  <xs:simpleType name="TemporalEventKindType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="commencement"/>
+      <xs:enumeration value="applicability"/>
+      <xs:enumeration value="transition"/>
+      <xs:enumeration value="repeal"/>
+      <xs:enumeration value="certificate-validity"/>
+      <xs:enumeration value="recurring-filing"/>
+      <xs:enumeration value="event-relative-due-date"/>
+      <xs:enumeration value="provision-specific"/>
+      <xs:enumeration value="other"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="TemporalReviewType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="unverified"/>
+      <xs:enumeration value="proposed"/>
+      <xs:enumeration value="confirmed"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:complexType name="LegalTemporalEventType">
+    <xs:simpleContent>
+      <xs:extension base="tr:NonBlankType">
+        <xs:attribute name="id" type="xs:ID" use="required"/>
+        <xs:attribute name="scopeRef" type="xs:IDREF" use="required"/>
+        <xs:attribute name="kind" type="tr:TemporalEventKindType" use="required"/>
+        <xs:attribute name="reviewStatus" type="tr:TemporalReviewType" use="required"/>
+        <xs:attribute name="date" type="xs:date"/>
+        <xs:attribute name="dateExpression" type="xs:string"/>
+        <xs:attribute name="recurrence" type="xs:string"/>
+        <xs:attribute name="trigger" type="xs:string"/>
+        <xs:attribute name="relatedInstrument" type="xs:string"/>
+        <xs:attribute name="sourceSpanRef" type="xs:IDREF"/>
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+  <xs:simpleType name="StructureActionType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="move"/>
+      <xs:enumeration value="split"/>
+      <xs:enumeration value="merge"/>
+      <xs:enumeration value="edit"/>
+      <xs:enumeration value="reclassify"/>
+      <xs:enumeration value="create"/>
+      <xs:enumeration value="exclude"/>
+      <xs:enumeration value="restore"/>
+      <xs:enumeration value="approve"/>
+      <xs:enumeration value="undo"/>
+      <xs:enumeration value="redo"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:complexType name="StructureChangeType">
+    <xs:simpleContent>
+      <xs:extension base="tr:NonBlankType">
+        <xs:attribute name="id" type="xs:ID" use="required"/>
+        <xs:attribute name="action" type="tr:StructureActionType" use="required"/>
+        <xs:attribute name="time" type="xs:dateTime" use="required"/>
+        <xs:attribute name="nodeRef" type="xs:IDREF"/>
+        <xs:attribute name="previousNodeId" type="xs:string"/>
+        <xs:attribute name="fromParentId" type="xs:string"/>
+        <xs:attribute name="toParentRef" type="xs:IDREF"/>
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+  <xs:complexType name="ReviewMetadataType">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element name="sourceSpan" type="tr:SourceSpanType"/>
+      <xs:element name="sourceBlock" type="tr:SourceBlockType"/>
+      <xs:element name="amendmentAnnotation" type="tr:AmendmentAnnotationType"/>
+      <xs:element name="legalTemporalEvent" type="tr:LegalTemporalEventType"/>
+      <xs:element name="resourceReference" type="tr:ResourceReferenceType"/>
+      <xs:element name="structureChange" type="tr:StructureChangeType"/>
+    </xs:choice>
+    <xs:attribute name="previousProcessedVersion" type="xs:string"/>
+    <xs:attribute name="reviewStatus" type="tr:ReviewStatusType"/>
+  </xs:complexType>
+</xs:schema>

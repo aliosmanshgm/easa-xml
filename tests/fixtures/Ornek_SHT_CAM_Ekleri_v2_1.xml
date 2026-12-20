@@ -1,0 +1,81 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<tr:legislation xmlns:tr="urn:eyuik:legislation:tr:v1" schemaVersion="2.1" code="SHT-CAM" language="tr" id="TR.SHT-CAM.EK21.ORNEK">
+  <tr:metadata>
+    <tr:title>Sentetik test metni</tr:title>
+    <tr:shortTitle>Sentetik test metni</tr:shortTitle>
+    <tr:issuer>Sentetik test metni</tr:issuer>
+    <tr:source type="document-upload"/>
+    <tr:file name="SENTETIK_TEST" sha256="9e9d699ab0fe7b1e507b38fb0e6f4fd65c9e7241307911f6cff86ef07061f933" mimeType="application/pdf"/>
+    <tr:version date="belgede-belirtilmedi" mode="orneklendirme"/>
+    <tr:classification kind="talimat" form="mustakil" stage="yayinlanmis" publicationChannel="kurumsal"/>
+    <tr:editorialNotes>Sentetik test metni</tr:editorialNotes>
+  </tr:metadata>
+  <tr:chapter id="TR.SHT-CAM.CH2" number="2" ordinal="İKİNCİ" title="SENTETIK_TEST" sourcePage="12">
+    <tr:article id="TR.SHT-CAM.M6" number="6" kind="normal" heading="SENTETIK_TEST" sourcePage="12">
+      <tr:paragraph id="TR.SHT-CAM.M6.F1" number="1" sourcePages="12">
+        <tr:text>Sentetik test metni</tr:text>
+      </tr:paragraph>
+      <tr:paragraph id="TR.SHT-CAM.M6.F2" number="2" sourcePages="12">
+        <tr:text>Sentetik test metni</tr:text>
+      </tr:paragraph>
+    </tr:article>
+  </tr:chapter>
+  <tr:annexes>
+    <tr:annex id="TR.SHT-CAM.EK1" number="1" code="Part-M" originalLabel="EK-1 (Part-M)" kind="technical" legalEffect="mixed" sourcePage="24">
+      <tr:title>Sentetik test metni</tr:title>
+      <tr:technicalBody>
+        <tr:unit id="TR.SHT-CAM.EK1.PART-M" kind="part" code="Part-M" title="SENTETIK_TEST" sourcePage="24">
+          <tr:unit id="TR.SHT-CAM.EK1.BOL-A" kind="section" code="A" title="SENTETIK_TEST" sourcePage="26">
+            <tr:unit id="TR.SHT-CAM.EK1.ALT-B" kind="subpart" code="B" title="SENTETIK_TEST" sourcePage="26">
+              <tr:requirement id="TR.SHT-CAM.EK1.M.A.201" code="M.A.201" title="SENTETIK_TEST" kind="national-technical" legalEffect="binding" sourcePage="26">
+                <tr:provision id="TR.SHT-CAM.EK1.M.A.201.a" label="a" marker="(a)" kind="clause" title="SENTETIK_TEST" sourcePage="26">
+                  <tr:text>Sentetik test metni</tr:text>
+                  <tr:provision id="TR.SHT-CAM.EK1.M.A.201.a.1" label="1" marker="1)" kind="point" sourcePage="26">
+                    <tr:text>Sentetik test metni</tr:text>
+                  </tr:provision>
+                  <tr:provision id="TR.SHT-CAM.EK1.M.A.201.a.2" label="2" marker="2)" kind="point" sourcePage="26">
+                    <tr:text>Sentetik test metni</tr:text>
+                  </tr:provision>
+                </tr:provision>
+              <tr:provision id="TR.SHT-CAM.EK1.M.A.201.ea" label="ea" marker="(ea)" kind="clause" title="SENTETIK_TEST" sourcePage="27"><tr:text>Sentetik test metni</tr:text></tr:provision></tr:requirement>
+            </tr:unit>
+            <tr:unit id="TR.SHT-CAM.EK1.ALT-E" kind="subpart" code="E" title="SENTETIK_TEST" sourcePage="43">
+              <tr:guidance id="TR.SHT-CAM.EK1.AMC1.M.A.501.a1" code="AMC1 M.A.501 (a.1)" kind="AMC" targetCode="M.A.501" title="SENTETIK_TEST" legalEffect="acceptable-method" sourcePage="43">
+                <tr:text>Sentetik test metni</tr:text>
+                <tr:provision id="TR.SHT-CAM.EK1.AMC1.M.A.501.a1.1" label="1" marker="1)" kind="point" sourcePage="43">
+                  <tr:text>Sentetik test metni</tr:text>
+                </tr:provision>
+              </tr:guidance>
+            </tr:unit>
+          </tr:unit>
+        </tr:unit>
+      </tr:technicalBody>
+      <tr:subAnnex id="TR.SHT-CAM.EK1.SUB1.1" number="1.1" originalLabel="EK-1.1" kind="resource" sourcePage="64" legalEffect="undetermined">
+        <tr:title>Sentetik test metni</tr:title>
+        <tr:resource file="SENTETIK_TEST" mimeType="application/pdf"/>
+      </tr:subAnnex>
+    </tr:annex>
+    <tr:annex id="TR.SHT-CAM.EK6" number="6" kind="technical" originalLabel="EK-6 (Part-ML.UAS / Part-CAO.UAS / Part-AR.UAS)" legalEffect="mixed" sourcePage="268">
+      <tr:title>Sentetik test metni</tr:title>
+      <tr:technicalBody>
+        <tr:unit id="TR.SHT-CAM.EK6.PART-ML.UAS" kind="part" code="Part-ML.UAS" title="SENTETIK_TEST" sourcePage="272">
+          <tr:unit id="TR.SHT-CAM.EK6.PART-ML.UAS.SUBA" kind="subpart" code="A" title="SENTETIK_TEST" sourcePage="272">
+            <tr:requirement id="TR.SHT-CAM.EK6.ML.UAS.101" code="ML.UAS.101" title="SENTETIK_TEST" kind="national-technical" sourcePage="272">
+              <tr:text>Sentetik test metni</tr:text>
+            </tr:requirement>
+          </tr:unit>
+        <tr:subAnnex id="TR.SHT-CAM.EK6.PART-ML.UAS.EK1" number="1" kind="resource" originalLabel="EK-1 (Part-ML.UAS)" legalEffect="undetermined"><tr:title>Sentetik test metni</tr:title><tr:resource file="SENTETIK_TEST" mimeType="application/pdf"/></tr:subAnnex></tr:unit>
+        <tr:unit id="TR.SHT-CAM.EK6.PART-CAO.UAS" kind="part" code="Part-CAO.UAS" title="SENTETIK_TEST" sourcePage="297">
+          <tr:requirement id="TR.SHT-CAM.EK6.CAO.UAS.010" code="CAO.UAS.010" title="SENTETIK_TEST" kind="national-technical" sourcePage="297">
+            <tr:text>Sentetik test metni</tr:text>
+          </tr:requirement>
+        </tr:unit>
+        <tr:unit id="TR.SHT-CAM.EK6.PART-AR.UAS" kind="part" code="Part-AR.UAS" title="SENTETIK_TEST" sourcePage="310">
+          <tr:requirement id="TR.SHT-CAM.EK6.AR.UAS.GEN.005" code="AR.UAS.GEN.005" title="SENTETIK_TEST" kind="national-technical" sourcePage="310">
+            <tr:text>Sentetik test metni</tr:text>
+          </tr:requirement>
+        </tr:unit>
+      </tr:technicalBody>
+    </tr:annex>
+  </tr:annexes>
+</tr:legislation>
