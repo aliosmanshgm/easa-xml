@@ -1,6 +1,23 @@
-# Havacilik Mevzuati Hub v3.12.1
+# Havacılık Mevzuatı Hub v3.12.2
 
-## v3.12.1 – EK sınırı ve yanlış hüküm eşleştirmesi düzeltmesi
+## Kritik düzeltme: EK başlıkları PDF tarayıcı aktarımında birleşebiliyor
+
+SHT-CAM Rev.09 dosyasında sayfa üstündeki **"Sürekli ... (SHT-CAM)"** başlığı, PDF.js metin aktarımında **"EK-1 (Part-M)"**, **"EK-3 (Part-MD)"**, **"EK-4 (Part-CAMO)"** ve **"EK-6 (...)"** ile **tek satıra** birleşiyor. Önceki kod yalnızca `EK-3` gibi satır başı başlıkları yakaladığından, **EK-2 / 82-325** şeklinde yanlış sonuç oluşabiliyordu.
+
+v3.12.2, mevzuat adının devamında gelen sayfa-üstü `EK-n` etiketlerini başlık olarak tanır; gövde metnindeki "bu Talimat Ek-6 ..." türü atıfları ise ek sınırı saymaz. EK-6 çoklu Part satırları ve EK-4'ün ayrı yazılmış `(Part-CAMO)` başlığı korunur.
+
+**Yayımlama güvenliği:** Ayrıştırılan ekler 1,2,3... sırasını bozar veya ana metnin `Ekler:` listesindeki numaralar eksik kalırsa XML aktarımı engellenir. Şüpheli ek sınırlarını yalnızca kullanıcı incelemesiyle düzeltin; uygulama eksik hukukî metin uydurmaz.
+
+**Gerçek kaynakta beklenen sonuç:** Ana metin 8 bölüm / 31 madde. SHT-CAM EK-1 24–81, EK-2 82–154, EK-3 155–189, EK-4 190–219, EK-5 220–267, EK-6 268–325 (PDF sayfa numarası). SHT-OPS 9 ek. `MD.A.301`, EK-3 altında olmalıdır.
+
+**Daha önce kaydedilen sürümler:** GitHub kodunu güncellemek daha önce yanlış oluşturulmuş XML veya işlenmiş Drive verisini düzeltmez. Katalog JSON yedeğini aldıktan sonra **orijinal PDF'yi yeni sürümle yeniden aktarın**; aynı tarihli farklı içerik ayrı kayıt olur. Eski kaydı, notları ve eşleştirmeleri silmeyin. Önceki notlar yeni sürüme kendiliğinden taşınmaz.
+
+**Test yöntemi:** Önceki hatayı veren tarayıcı satır birleştirmesini tekrar ürettik: v3.12.1 SHT-CAM'de yalnızca EK-2'yi (82-325) görüyordu; v3.12.2 aynı satırlarla 6 eki doğru sayfalara ayırdı. Ayrıca diğer PDF metin yöntemiyle sonuç karşılaştırıldı, her iki talimatın üretilen XML'i `TR_Mevzuat_Semasi_v2_1_YeniKayit.xsd` ile doğrulandı. Kullanıcının canlı Firebase/Drive hesabında test yapılmadı.
+
+---
+
+
+## v3.12.2 – EK sınırı ve yanlış hüküm eşleştirmesi düzeltmesi
 
 **SHT-CAM Rev.09 için doğrulanan ek sayfaları (PDF sayfası):** EK-1: 24–81 (Part-M, M.*), EK-2: 82–154 (Part-ML, ML.*), EK-3: 155–189 (Part-MD, MD.*), EK-4: 190–219 (Part-CAMO, CAMO.*), EK-5: 220–267 (Part-CAO, CAO.*), EK-6: 268–325 (ML.UAS / CAO.UAS / AR.UAS). `MD.A.301` yalnızca EK-3'e aittir.
 
@@ -58,7 +75,7 @@ Bu hukumler uygulamada bagimsiz kayitlara donusturulur. Hukum ve alt bent bazind
 1. Once mevcut uygulamadan **JSON katalog yedegi** alin.
 2. ZIP'i acin; ZIP'in **icindeki tum dosya ve `src/` klasorunu** GitHub deponuzun **kokune** ayni yollarla yukleyin. `src/` klasorunu bosaltmayin veya kismi dosyalarla karistirmayin.
 3. Halihazirda calisan `config.js` dosyanizi **silmeden ve uzerine yazmadan koruyun**. ZIP'e `config.js` dahil edilmedi. Firebase/Drive'daki mevcut mevzuat dosyalarinizi silmeyin.
-4. Dagitimdan sonra `Ctrl+Shift+R` (mobilde tarayici onbellegini yenileme) ile yeni surumu acin. Sol alt `v3.12.1` gorunmeli.
+4. Dagitimdan sonra `Ctrl+Shift+R` (mobilde tarayici onbellegini yenileme) ile yeni surumu acin. Sol alt `v3.12.2` gorunmeli.
 5. Menulerin acildigini, mevcut SHY-OLAY maddeleri ve notlarini, ardindan yeni bir mevzuat yukleme ekraninin 3 asamasini kontrol edin.
 6. Word/PDF aktarim modulunde dosya eksik uyarisi gorurseniz `src/tr-annex.js`, `src/tr-import-ui.js`, `src/tr-document-import.js`, `src/tr-schema.js`, `src/tr-parser.js` konumlarini kontrol edin. ZIP bunlarin tamamini icerir.
 

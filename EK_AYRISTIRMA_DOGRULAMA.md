@@ -1,34 +1,38 @@
-# v3.12.1 – Teknik ek ayrıştırma kontrolü
+# v3.12.2 – Ek sınırı kök neden ve regresyon testi
 
-Bu rapor, kullanıcının sağladığı **SHT-CAM Rev.09 (325 sayfa)** ve **SHT-OPS (378 sayfa)** PDF dosyalarının metin katmanından yapılan testleri özetler. Otomatik sınıflandırma hukuki uygunluk denetimi değildir. Görseller, tablolar, iç ekler ve muhtemel metin kayıpları orijinal PDF üzerinden incelenmelidir.
+## Hata tekrarı
 
-## SHT-CAM Rev.09 kaynak aralıkları
+SHT-CAM Rev.09 (325 PDF sayfası) metni, tarayıcıdaki PDF.js satır birleştirme yaklaşımıyla yeniden çıkarıldı. Önceki `v3.12.1` kodunda **yalnızca EK-2** tanındı (82–325); kullanıcı ekranındaki **"1 ek"** ile aynı sonuç alındı. Buna karşılık ayrı satır tutan PDF çıkarma yöntemiyle altı ek görünüyordu; önceki yanlış olumlu testin nedeni buydu.
 
-| Ek | PDF sayfaları (1'den başlar) | İzin verilen asıl teknik kodlar | Kontrol |
-|---|---|---|---|
-| EK-1 (Part-M) | 24–81 | `M.*` | Başarılı |
-| EK-2 (Part-ML) | 82–154 | `ML.*` | `MD.A.301` veya `CAO.A.100` teknik gereklilik olarak **yok** |
-| EK-3 (Part-MD) | 155–189 | `MD.*` | `MD.A.301` burada |
-| EK-4 (Part-CAMO) | 190–219 | `CAMO.*` | Başka Part'lardaki atıflar yeni hüküm değil |
-| EK-5 (Part-CAO) | 220–267 | `CAO.*` | Tablodaki kodlar yeni hüküm değil |
-| EK-6 | 268–325 | `ML.UAS.*`, `CAO.UAS.*`, `AR.UAS.*` | Üç ayrı Part korundu; içindekiler sayfaları yeni hüküm değil |
+PDF'de üst bilgi örnekleri:
+- S.24: `Sürekli ... (SHT-CAM) EK-1 (Part-M)`
+- S.82: `EK-2 (Part-ML)`
+- S.155: `Sürekli ... (SHT-CAM) EK-3 (Part-MD)`
+- S.190: `Sürekli ... (SHT-CAM) EK-4` ve sonraki satır `(Part-CAMO)`
+- S.268: `Sürekli ... (SHT-CAM) EK-6 (Part-ML.UAS /`, devamı iki satır
 
-Özellikle EK-2 içindeki bir tablo, başka Part'lara atıf yapan `CAO.A.100` ve `CAO.A.095` gibi kodlar içeriyor. Bunlar yeni, bağımsız hukuki gereklilik olarak eklenmiyor. Kaynak metin ve gerektiğinde ilgili iç ek ayrıca korunur.
+Yeni algılayıcı yalnızca sayfa üstünde, mevzuatın *tekrarlanan adı* ardından gelen ek numaralarını kabul eder; `bu Talimat Ek-6` gibi hüküm içi atıfları sınır kabul etmez.
 
-## SHT-OPS aralıkları
+## SHT-CAM – yeni doğrulama
 
-Dokuz ekin başlangıç sayfaları sırasıyla **9, 27, 28, 75, 173, 207, 253, 291, 343**. EK-9, 343. sayfanın ortasında başlar. EK-2, haricî/ayrıca düzenlenecek ek olarak işaretlenir.
+| Ek | PDF sayfaları | Teknik kod ailesi | Ayrı gereklilik sayısı (PDF-benzeri satırlar) |
+|---|---|---|---:|
+| EK-1 | 24–81 | M.* | 30 |
+| EK-2 | 82–154 | ML.* | 35 |
+| EK-3 | 155–189 | MD.* | 28 |
+| EK-4 | 190–219 | CAMO.* | 31 |
+| EK-5 | 220–267 | CAO.* | 34 |
+| EK-6 | 268–325 | ML.UAS.*, CAO.UAS.*, AR.UAS.* | 74 |
 
-## Kontroller
+Ana metin 8 bölüm / 31 madde. `ML.A.301`: EK-2, `MD.A.301`: EK-3, `CAMO.A.105`: EK-4. Uygulama okuyucusundaki hüküm kimlikleri, yeni XML'de ait oldukları EK numarasını içeriyor.
 
-- 6 CAM eki ve 9 OPS eki, kaynak sayfalarına göre ayrıldı.
-- Üretilen her iki XML, `TR_Mevzuat_Semasi_v2_1_YeniKayit.xsd` doğrulamasından geçti.
-- `MD.A.301` yalnızca CAM EK-3 teknik maddesi olarak bulundu.
-- Eksik EK-3 başlığı simülasyonunda bir sonraki kod ailesinden 7'den fazla bağımsız başlık saptandı ve yayımlama engeli oluşturuldu.
-- Masaüstü 1360px ve mobil 390px ön yüz kontrollerinde uygulama başlatması, 16 JavaScript modülü, menü geçişi ve yatay taşma testi başarılı.
-- XSD doğrulaması, bazı boş teknik hüküm metni ve bent sırası uyarılarının ayrıca kaynak üzerinden kontrol edilmesi ihtiyacını ortadan kaldırmaz.
-- **Canlı Firebase ve Drive hesabında test yapılmadı**; bu nedenle ilk yayın kullanıcı ortamında doğrulanmalıdır.
+## SHT-OPS – regresyon
 
-## Daha önce kaydedilmiş sürüm
+9 ekin başlangıçları PDF 9, 27, 28, 75, 173, 207, 253, 291 ve 343. EK-9 aynı sayfanın ortasında başlıyor. Ana metin 3 bölüm / 17 madde.
 
-GitHub kod güncellemesi, Drive/Firebase'deki daha önce yanlış ayrıştırılmış sürümü kendiliğinden değiştirmez. Önce yedek alın; yeni kodla özgün PDF'yi yeniden aktarın; gerekirse aynı tarihli belge için ayrı yeni kayıt oluşturun. **Önceki sürümü ve notları silmeyin**. Önceki notlar farklı sürüm kimliğine otomatik taşınmaz.
+## XML ve güvenlik testleri
+
+- PDF.js satır gruplama mantığıyla **benzeştirilmiş** metin ve ayrı satır koruyan metin için SHT-CAM/SHT-OPS XML üretildi.
+- Dört sonuç `TR_Mevzuat_Semasi_v2_1_YeniKayit.xsd` şemasından geçti; tarayıcı yapısal doğrulaması da başarılı.
+- EK-1 başlığı test amacıyla tüm sayfalardan kaldırıldığında sistem eksik ek numarasını ve ana gövdedeki `Ekler:` listesiyle uyumsuzluğu bularak **yayımlama engeli** oluşturdu.
+- Bu test, canlı GitHub Pages veya kullanıcının Firebase/Google Drive ortamındaki kayıt testinin yerini tutmaz.

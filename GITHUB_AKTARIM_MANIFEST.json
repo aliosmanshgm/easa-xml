@@ -1,23 +1,23 @@
 {
-  "version": "3.12.0",
-  "deployment": "Copy all ZIP contents to repository root; do not delete or overwrite existing config.js",
-  "scriptReferences": [
-    "./src/parser.js?v=3.12.0",
-    "./src/clauses.js?v=3.12.0",
-    "./src/tr-dates.js?v=3.12.0",
-    "./src/temporal.js?v=3.12.0",
-    "./src/tr-schema.js?v=3.12.0",
-    "./src/tr-parser.js?v=3.12.0",
-    "./src/tr-annex.js?v=3.12.0",
-    "./src/tr-document-import.js?v=3.12.0",
-    "./src/cloud.js?v=3.12.0",
-    "./src/vendor/jszip.min.js?v=3.12.0",
-    "./src/publications.js?v=3.12.0",
-    "./src/publisher-ui.js?v=3.12.0",
-    "./src/mappings-ui.js?v=3.12.0",
-    "./src/temporal-ui.js?v=3.12.0",
-    "./src/tr-import-ui.js?v=3.12.0",
-    "./src/app.js?v=3.12.0"
+  "version": "3.12.2",
+  "instructions": "Upload all repository files to root. Keep existing config.js. Upload no original regulation documents.",
+  "loadedScripts": [
+    "./src/parser.js?v=3.12.2",
+    "./src/clauses.js?v=3.12.2",
+    "./src/tr-dates.js?v=3.12.2",
+    "./src/temporal.js?v=3.12.2",
+    "./src/tr-schema.js?v=3.12.2",
+    "./src/tr-parser.js?v=3.12.2",
+    "./src/tr-annex.js?v=3.12.2",
+    "./src/tr-document-import.js?v=3.12.2",
+    "./src/cloud.js?v=3.12.2",
+    "./src/vendor/jszip.min.js?v=3.12.2",
+    "./src/publications.js?v=3.12.2",
+    "./src/publisher-ui.js?v=3.12.2",
+    "./src/mappings-ui.js?v=3.12.2",
+    "./src/temporal-ui.js?v=3.12.2",
+    "./src/tr-import-ui.js?v=3.12.2",
+    "./src/app.js?v=3.12.2"
   ],
   "files": [
     {
@@ -26,14 +26,19 @@
       "bytes": 0
     },
     {
+      "path": "EK_AYRISTIRMA_DOGRULAMA.md",
+      "sha256": "30fdb7ef4e4de159b07dc45d82743c139be90d07e21dbe8f02b3cba74f958016",
+      "bytes": 2280
+    },
+    {
       "path": "KURULUM_KONTROL_LISTESI.md",
-      "sha256": "1bddfa0f0b925a5d266245164bcb25c970e412bfacb9350bb63c37975536ad92",
-      "bytes": 1194
+      "sha256": "8f1e5c36ed5745cc3a2577d480d78ae37bc1219d1ae1998e434ac87c69cefa17",
+      "bytes": 3377
     },
     {
       "path": "README.md",
-      "sha256": "642ed8fa7801d196574f857862fd4380a0860f157ffe7f1285a6d468d8f893e1",
-      "bytes": 5992
+      "sha256": "c8feb57ac9d94333206c309303f461bb651620d45ad04e77ad0f0c7350f97f76",
+      "bytes": 10198
     },
     {
       "path": "TR_Mevzuat_Semasi_v1_1.xsd",
@@ -62,13 +67,13 @@
     },
     {
       "path": "index.html",
-      "sha256": "02fd2302a4d7ed5991fb5c282bddff53ebf0aaf9547975a05dfc402a15cde741",
-      "bytes": 8950
+      "sha256": "111f8b90224acb52af769564d4206e0c215d07eadc322d226968a709e5856d67",
+      "bytes": 8969
     },
     {
       "path": "src/app.js",
-      "sha256": "40c9c4380896f6650464e96497f667a9abf8a7954ab869c6782daac4026788ba",
-      "bytes": 126629
+      "sha256": "33f02bba4073adcca492942498f88e91d84c0a05d1d9410aa55c841c34504c35",
+      "bytes": 127189
     },
     {
       "path": "src/clauses.js",
@@ -122,8 +127,8 @@
     },
     {
       "path": "src/tr-annex.js",
-      "sha256": "ebf1eb3de03a962b6f0dab19b4085fc88d9fe58a8427938cbd2ac3336bbd72e7",
-      "bytes": 23221
+      "sha256": "f59a649078a4a58aa9c903553872f72e859f52b127487dfb059906716db2b185",
+      "bytes": 31544
     },
     {
       "path": "src/tr-dates.js",
@@ -132,13 +137,13 @@
     },
     {
       "path": "src/tr-document-import.js",
-      "sha256": "15f296f0e71c7145afdd6efeff995f3b603b1beeba362ac9a91b7fe9743274ab",
-      "bytes": 27554
+      "sha256": "0688ec1c6c08a165fde66f473f44d552006d0a9fe22c25f19e9a4ce7f0987e5f",
+      "bytes": 27664
     },
     {
       "path": "src/tr-import-ui.js",
-      "sha256": "e6aa383c9d171f602f2ff9bca5db9b9f86874624fd12348e36531e7824323954",
-      "bytes": 27133
+      "sha256": "8b8927f82f63885e2938654531085943a3fa509c8fbd435b747c1668fb181d78",
+      "bytes": 28594
     },
     {
       "path": "src/tr-parser.js",

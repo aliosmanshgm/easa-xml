@@ -1,4 +1,4 @@
-/* Havacilik Mevzuati Hub v3.12.1 - regulation annex recognition (XSD v2.1).
+/* Havacilik Mevzuati Hub v3.12.2 - regulation annex recognition (XSD v2.1).
  * Source-preserving, user-reviewed candidate extraction. Not legal certification.
  * Original textual fragments are retained in sourceText for review; the upload
  * also archives the untouched original file in Google Drive.
@@ -54,8 +54,34 @@ function isHeadingTail(t){
 }
 const toRows=input=>Array.isArray(input)?input.map(x=>typeof x==='string'?{text:clean(x),page:0}:{text:clean(x?.text),page:Number(x?.page)||0}):String(input||'').split(/\r?\n/).map(text=>({text:clean(text),page:0}));
 function headerNumber(rows){
-  const near=rows.slice(0,12).filter(r=>r.text),min=near.slice(0,7);
-  for(const x of min){let m=regexAnnex.exec(x.text);if(m)return {number:m[1],part:m[2]||'',label:x.text};m=regexAnnexHeader.exec(x.text);if(m)return {number:m[1],part:m[2]||'',label:m[0]};}
+  // PDF.js combines fragments on the same baseline before handing us lines.
+  // In SHT-CAM the publication title and "EK-3 (Part-MD)" are printed on
+  // the SAME visual line; PyMuPDF usually reports two distinct lines.
+  // A regex anchored to ^EK therefore skipped annexes 1, 3, 4 and 6.
+  const near=rows.slice(0,12).filter(r=>r.text),min=near.slice(0,8);
+  for(let i=0;i<min.length;i++){
+    const s=min[i].text;
+    let m=regexAnnex.exec(s)||regexAnnexHeader.exec(s);
+    if(m)return {number:m[1],part:m[2]||'',label:s};
+    // Only regard an embedded EK header as a boundary where it occurs next
+    // to the publication's repeated running title in a page TOP line.
+    // "... uyarınca Ek-3 ..." in a legal paragraph must never split an annex.
+    const embedded=/\bEK\s*[-–—]\s*(\d{1,2})(?![\d.])(?:\s*\((Part-[^)]*)\)?)?/i.exec(s);
+    if(!embedded)continue;
+    const prefix=s.slice(0,embedded.index);
+    // A running title ends with the regulation code in parentheses.
+    // A narrative clause such as 'bu Talimat Ek-6 ...' is not a header.
+    const runningTitle=/\((?:SHT|SHY)[-– ]?[A-ZÇĞİÖŞÜ0-9.\/-]+\)\s*$/i.test(prefix)
+      || (/^(?!.*\b(?:bu|işbu)\s+talimat\b).{18,}(?:TAL[İI]MATI|Y[ÖO]NETMEL[İI][ĞG][İI]|GENELGES[İI])\s*$/i.test(prefix));
+    if(!runningTitle)continue;
+    let part=(embedded[2]||'').trim();
+    // Some running headers print "EK-4" and "(Part-CAMO)" on separate lines.
+    if(!part){const next=min.slice(i+1,i+3).find(x=>/^\(\s*Part[- ][^)]+\)/i.test(x.text));if(next)part=next.text.slice(1,-1).trim();}
+    // An EK-6 header can span three lines and contain multiple Parts.
+    if(/\/\s*$/.test(part)){for(const extra of min.slice(i+1,i+4)){if(!/^\s*Part[- ][A-Z0-9.]+/i.test(extra.text))break;part+=' '+extra.text.replace(/\)\s*$/,'').trim();if(/\)\s*$/.test(extra.text))break;}}
+    const label='EK-'+embedded[1]+(part?' ('+part.replace(/\s*\/\s*$/,'')+')':'');
+    return {number:embedded[1],part,label};
+  }
   return null;
 }
 function splitSource(input){
@@ -136,11 +162,32 @@ function splitSource(input){
   if(annexes.length&&main.filter(x=>/^\s*(?:MADDE|GEÇİCİ MADDE|EK MADDE)\s*\d/i.test(x.text)).length===0){
     // Annex-only uploads are allowed for preview; the user must supply context.
   }
-  // An optional list of attachments is not part of the final legal article.
+  // Cross-check a declaration list in the main regulation ("Ekler: 1– Part-M").
+  // A valid XML is not necessarily a complete XML: missing annex boundaries
+  // must BLOCK publishing, not merely produce foreign-family warnings.
+  const issues=[];
+  const numbers=annexes.map(a=>Number(a.number));
+  for(let i=0;i<numbers.length;i++){
+    if(numbers[i]!==i+1){issues.push('Ek numaralandırması eksik veya sırası bozuk: '+numbers.join(', ')+'. PDF/Word başlıklarını kontrol edin.');break;}
+  }
   const idx=main.findIndex(x=>/^EKLER\s*:\s*$/i.test(x.text));
-  if(idx>=0 && main.slice(idx+1,idx+16).some(x=>/^\d+\s*[–—-]\s*(?:Part|Ek)/i.test(x.text)))main=main.slice(0,idx);
+  if(idx>=0){
+    const declared=new Set();
+    for(const row of main.slice(idx+1,idx+25)){
+      const m=/^(\d{1,2})\s*[–—-]\s*(?:Part|EK|Eklenti|İlave)/i.exec(row.text);
+      if(m)declared.add(Number(m[1]));
+      else if(declared.size && !/^\s*$/.test(row.text))break;
+    }
+    if(declared.size>=2){
+      const detected=new Set(numbers);
+      const missing=[...declared].filter(n=>!detected.has(n));
+      if(missing.length)issues.push('Ana mevzuattaki EKLER listesinde '+[...declared].sort((a,b)=>a-b).join(', ')+
+        ' numaralı ekler belirtilmiş ancak EK-'+missing.join(', EK-')+' algılanamadı. Hatalı hiyerarşi kaydedilemez.');
+      main=main.slice(0,idx);
+    }
+  }
   for(const a of annexes)a.sourceText=a.rows.map(x=>x.text).join('\n');
-  return {main,annexes,hasPages:allPages};
+  return {main,annexes,hasPages:allPages,issues};
 }
 function parseAnnex(input,opts={}){
  const rows=toRows(input.rows||input),number=String(opts.number||input.number||'1'),label=opts.originalLabel||input.originalLabel||'EK-'+number,page=opts.page||input.page||0;
@@ -389,6 +436,6 @@ function enhanceXml(xml,annexes,code){
  const serialized=new XMLSerializer().serializeToString(d);
  return /^\s*<\?xml\b/i.test(serialized)?serialized:'<?xml version="1.0" encoding="utf-8"?>\n'+serialized;
 }
-root.EasaTrAnnexes={splitSource,parseAnnex,parseAnnexes,enhanceXml,allowedCodeFamilies,version:'3.12.1'};
+root.EasaTrAnnexes={splitSource,parseAnnex,parseAnnexes,enhanceXml,allowedCodeFamilies,version:'3.12.2'};
 if(typeof module!=='undefined'&&module.exports)module.exports=root.EasaTrAnnexes;
 })(typeof window!=='undefined'?window:globalThis);

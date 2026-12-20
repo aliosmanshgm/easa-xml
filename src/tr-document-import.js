@@ -159,6 +159,7 @@ function parseTextV2(input,opts={}){
  if(!engine?.splitSource)throw Error('v3.12 teknik ek modülü eksik: src/tr-annex.js.');
  const split=engine.splitSource(input);
  const parsed=opts.form==='cerceve'?parseFramework(split.main,opts):parseText(split.main,opts);
+ if(split.issues?.length)parsed.critical.push(...split.issues);
  parsed.annexes=engine.parseAnnexes(split.annexes,opts.code||'TR-MEVZUAT');
  parsed.stats.annexes=parsed.annexes.length;
  parsed.stats.technical=parsed.annexes.reduce((sum,a)=>sum+(a.stats?.requirements||0),0);
@@ -328,6 +329,6 @@ async function readFile(file,onProgress=()=>{}){
  else throw Error('Desteklenen mevzuat kaynakları: .pdf, .docx veya .txt. Eski .doc dosyalarını önce .docx olarak kaydedin.');
  return {...out,filename:file.name,sha256:await digest(file),suggestions:infer(file.name,out.text)};
 }
-root.EasaTrDocuments={readFile,parseText:parseTextV2,makeXml,infer,version:'3.12.1'};
+root.EasaTrDocuments={readFile,parseText:parseTextV2,makeXml,infer,version:'3.12.2'};
 if(typeof module!=='undefined'&&module.exports)module.exports={parseText:parseTextV2,infer};
 })(typeof window!=='undefined'?window:globalThis);

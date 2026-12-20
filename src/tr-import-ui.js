@@ -1,4 +1,4 @@
-/* Havacılık Mevzuatı Hub v3.12.1: PDF/DOCX -> reviewed v2.1 TR XML.
+/* Havacılık Mevzuatı Hub v3.12.2: PDF/DOCX -> reviewed v2.1 TR XML.
  * All publications require explicit human confirmation and browser structural
  * validation. The authoritative XSD can be checked offline using lxml.
  */
