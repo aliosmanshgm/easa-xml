@@ -1,95 +1,76 @@
-# Havacılık Mevzuatı Hub v3.11.2
+# Havacilik Mevzuati Hub v3.12.0
 
-**GitHub Pages + Firebase Auth/Firestore + Google Drive; EASA ve Türkiye mevzuatları için tek kullanıcı kütüphanesi.**
+## Surumun amaci
 
-Bu sürüm, 23/2/2022 tarihli ve 5210 sayılı Cumhurbaşkanı Kararı ile kabul edilen, 24/2/2022 tarihli ve 31760 sayılı Resmî Gazete'de yayımlanan **Mevzuat Hazırlama Usul ve Esasları Hakkında Yönetmelik** metni esas alınarak oluşturulan Türkiye Mevzuatı XML Standardı v2.0'ı uygulamaya entegre eder.
+Bu surum, SHGM Talimat/Genelge gibi ulusal duzenlemelerin ana govdesinden farkli olarak duzenlenmis **mevzuat niteligindeki eklerini** (Part, Bolum, Altbolum, kodlu teknik gereklilik, AMC/GM/CS, tanimlar, ic ekler) TR XML v2.1 formatinda, ayri ve aranabilir hukumler olarak destekler.
 
-## v3.11.2 – AB/TR için hüküm bazlı yürürlük ve geçiş takibi
+**Uygulama sifir mevzuatla acilir.** Kaynak SHGM mevzuati ya da EASA XML dosyasi kod paketine gomulu degildir. Mevcut Firebase ve Google Drive kayitlariniz korunur.
 
-**Yeni sol menü:** **Yürürlük ve Geçiş Takibi**. Genel yürürlük, uygulanmaya başlama, kademeli yürürlük, geçiş/uyum süresi, yürürlükten kaldırılma, askıya alma ve geçerlilik sonu için farklı **mevzuat + sürüm + madde/bent** kimliklerine bağlı çoklu kayıt tutulur. Kayıtlar Firestore'daki kullanıcıya özel **`temporalEvents`** koleksiyonundadır; kaynak XML/Word/PDF ile kişisel notlar değiştirilmez. Aday tarihleri ve güncel hukukî statüleri otomatik kesinleştirme yapılmaz.
+## Yukleme akisi
 
-- **SHY-OLAY:** MADDE 28 uyarınca genel yürürlük adayı **18.03.2027**; GEÇİCİ MADDE 1'deki 18 aylık sürenin hesaplanan son günü adayı **18.09.2028** olarak ayrı gösterilir. Kullanıcıdan kontrol ve onay istenir. İkinci tarih genel uygulanabilirlik tarihi değildir.
-- **EASA / AB:** mevcut EASA XML'indeki hüküm bazlı tarih üst verileri ve İngilizce metinlerdeki sınırlı açık tarih ifadeleri öneri olarak sunulabilir. Belirli mevzuat hükümlerinin mülga olup olmadığı **değişiklik ve konsolidasyon kaynakları** üzerinden ayrıca doğrulanmalıdır.
-- **Kapsam:** tüm mevzuat, belirli madde/alt bent, kademeli olarak seçilen hüküm grupları. Kaynak, göreli tarih hesabı, tarih koşulu, kaldıran düzenleme ve değerlendirme notu alanları bulunur.
-- **İş akışı:** taslak → kaynak kontrolü → kullanıcı tarafından onaylanan kayıt. Günlük durum rozetleri sadece **kayıt tarihine yaklaşma/geçme** anlamına gelir, hukukî yürürlük kararı değildir. Veri CSV olarak dışa aktarılabilir.
-- **Yedek:** JSON katalog yedeğine yeni kayıtlar eklendi. Geri yükleme mevcut ID'li kayıtların üzerine yazmaz. Farklı cihaz değişiklikleri revizyon kontrolüyle korunur.
+1. GitHub Pages uzerinde **Mevzuat yukle** > tek bir DOCX, metin katmanli PDF veya TXT secin.
+2. **1. Ana mevzuat:** Mevzuat adi, kodu, turu, surum/yayim tarihi ve MADDE/fikra/bent/alt bent hiyerarsisini kontrol edin. Kaynak metni gerekirse duzeltip yeniden analiz edin. Ana metni ayrica onaylayin.
+3. **2. Mevzuat ekleri:** EK-1, EK-2, vb. secin. Ek turunu (teknik gereklilik, tanimlar, harici duzenleme, diger) ve basligini kontrol edin. Kodlu gerekleri, AMC/GM'leri, alt hukumleri ve orijinal metni karsilastirin. Gerekiyorsa ekin kaynak metnini/isimini/turunu duzenleyip **Bu eki yeniden analiz et** islemini kullanin. **Her ek icin ayri onay** verin.
+4. **3. Onay ve arsiv:** Tarayici yapisal kontrol raporunu inceleyin. Tum ekler ve ana metin onaylaninca orijinal belge + yeni TR v2.1 XML + islenmis okuyucu verisi Google Drive'a arsivlenir. Surum bilgisi Firestore'a islenir.
 
-**Kurulum:** Önceki sürümlerde eksik dosyalar görüldüğünden **tam GitHub paketini** kullanın. `config.js` kesinlikle korunur; mevcut mevzuat yeniden yüklenmez. Ayrıntılı kullanım: `YURURLUK_GECIS_TAKIBI_KULLANIM.md`. Bu sürümün yeni `temporalEvents` koleksiyonuna kullanıcı-sahiplik esaslı Firestore kuralının erişim tanıdığını mevcut kurallarınızdan kontrol edin. **Canlı bulut test edilmedi.**
+**Not:** Tarayici, XSD'nin secilmis yapisal kurallarini kontrol eder. Hukuki uygunluk, tablolardaki hucrelerin dogru aktarilmasi, degisiklik metinleri ve belge butunlugu mutlaka kaynak PDF/Word ile insan tarafindan kontrol edilmelidir. Resmi XSD doğrulamasi `tools/tr_mevzuat_dogrula_v2_1.py` ile yapilabilir.
 
-## GitHub'a yükleme (önerilen tek yöntem)
+## Test edilen iki ulusal talimat
 
-1. Mevcut uygulamanın **Hesap ve bağlantı > Katalog yedeğini indir** işlemiyle notların, yer imlerinin, şablonların ve eşleştirmelerin yedeğini al.
-2. **`config.js` dosyasının kopyasını güvenli bir yerde tut.** Paket içinde `config.js` **bulunmaz**. Mevcut dosyanızı koruyun; aynı yapılandırmayı yeniden üretmeyin. Firebase/GDrive bağlantı ayarlarını değiştirme.
-3. ZIP'i aç, klasör yapısını bozmadan içindeki **`index.html`, `src` klasörünün tamamı, `.nojekyll`** ve XSD dosyalarını mevcut `easa-xml` deposuna yükle. `src` klasöründeki tüm JavaScript bileşenleri ile `src/vendor/` birlikte yüklenmeli; dosyalar yanlışlıkla `easa-xml/easa-xml/src` içine taşınmamalı.
-4. **Firebase güvenlik kurallarını yeniden yayımlama.** Dağıtım paketinde `firestore.rules` bulunmaz; mevcut güvenlik kurallarını değiştirme.
-5. GitHub Pages dağıtımını kontrol et; tarayıcıda **Ctrl + Shift + R** ile yeniden yükle. Sol menüde `v3.11.2` görülmeli.
-6. **Mevzuat kütüphanesi, TR–EASA eşleştirmeleri, Yayın Oluşturucu ve Notlar** menülerini aç. Ardından **Mevzuat yükle → Word/PDF** işlemini test et.
+| Belge | PDF sayfa | Ana mevzuat bolumu | Bulunan ek | Ornek kod |
+|---|---:|---|---:|---|
+| SHT-CAM Rev.09 | 325 | 8 bolum, 31 madde | **6** | EK-1 M.A.201, EK-6 Part-ML.UAS / Part-CAO.UAS / Part-AR.UAS |
+| SHT-OPS | 378 | 3 bolum, 17 madde | **9** | EK-3 ORO.GEN.110, EK-9 IAM.GEN.VCA.050 |
 
-> Mevcut SHY-OLAY XML'ini yeniden yükleme veya silme. Firestore notları ve Google Drive arşivindeki mevcut dosyalar üzerinde otomatik toplu dönüşüm yapılmaz.
+SHT-OPS EK-9, bir sayfanin ortasinda baslar ve bu ozel durum icin sinir tespiti eklendi. EK-2 gibi harici/ayrica duzenlenen eklerde uygulama olmayan bir metni uydurmaz. SHT-CAM EK-1.1 vb. ic ekler bagimsiz arama kayitlari olarak ele alinabilir; kaynak tablosu ve formlari gozle denetlenmelidir.
 
-## v3.11.1 – Yürürlük ve uygulanabilirlik tarihleri
+Bu sayilar **metin katmanindan otomatik ayrismanin test sonucudur**, hukukî ve iceriksel uygunluk onayi degildir. Farkli DOCX/PDF duzeninde sonuc degisebilir; her ek icin kontrol bu nedenle zorunludur.
 
-**Mevcut SHY-OLAY kaydını yeniden yüklemeyin.** 18/9/2026 tarihli ve 33374 sayılı Resmî Gazete'de yayımlanan SHY-OLAY'ın MADDE 28 hükmü, yayımından altı ay sonra yürürlüğe girmeyi öngörür. Uygulama bu hükümden **18/3/2027** tarihini bir **öneri** olarak hesaplar; kullanıcı kaydetmeden kesin/teyit edilmiş tarih olarak göstermez. Ayrı bir düzenleme olmaksızın “uygulanabilirlik tarihi” aynı tarihe zorlanmaz; bu alan boş kalabilir.
+## Kodlu teknik hukumler ve notlar
 
-**Mevcut kayıt için:** Kütüphane → SHY-OLAY → herhangi bir madde → **Tarihleri düzenle**. Önerilen tarih ve “MADDE 28” kaynak dayanağını gözden geçirip **Tarihleri kaydet** düğmesine basın. Aynı işlem **Sürüm yönetimi** ekranındaki ilgili TR mevzuat satırından da açılabilir. Bu işlem yalnızca kullanıcının kendi Firestore kataloğundaki sürüm üst verisini günceller; Google Drive XML/PDF/Word dosyalarına, hüküm kimliklerine, notlara veya eşleştirmelere dokunmaz. Başka cihaz aynı kayıtla çalışırken çakışma olursa kaydetme reddedilir ve buluttan yenileme istenir.
+Yeni XML'de `technicalBody` altindaki `requirement`, `guidance`, `definition`, `unit`, `provision`, `subAnnex` dugumleri ayri tanimlanir. Ornegin:
 
-**Yeni Word/PDF yüklemesinde:** İçe aktarma ekranında “Yürürlüğe giriş tarihi” ve **ayrı, isteğe bağlı** “Uygulanabilirlik tarihi” alanları bulunur. Bir mevzuatta tek ve açık bir “Yürürlük” hükmü varsa sistem tarih önerisini forma doldurur. Kademeli, farklı hükümler için farklı tarihler veya belirsiz ifadeler içeren metinlerde öneri yapılmaz; kullanıcı doğrudan resmî metne göre tarihi girmelidir. Son onay ve karşılaştırma sorumluluğu kullanıcıdadır.
+- `SHT-CAM > EK-1 (Part-M) > M.A.201 > (a) > 1)`
+- `SHT-OPS > EK-3 > ORO.GEN.110 > a)`
+- `SHT-OPS > EK-9 > IAM.GEN.VCA.050`
 
-**Yedekleme:** Mevcut JSON katalog yedeği onaylanan tarih üst verisini içerir. Yedekten geri yüklemede yalnızca buluttaki sürümde henüz bulunmayan tarih kaydı yeniden eklenir; hâlihazırdaki tarih kaydı otomatik değiştirilmez. Tarih yedeği, kaynak mevzuatın arşiv kopyası değildir.
+Bu hukumler uygulamada bagimsiz kayitlara donusturulur. Hukum ve alt bent bazinda not ve TR-EASA karsilastirma islemleri kullanilabilir. `AMC`/`GM` rehberligi, dogrudan zorunlu teknik gereklilikle ayni hukukî etki varsayilmaz (`legalEffect=undetermined`).
 
-**Teknik:** Yeni `src/tr-dates.js` modülü otomatik önerileri hesaplar. `src/cloud.js` üzerindeki `saveReleaseDates()` Firestore işlemi, yalnızca `legalDates` alanını revizyon kontrolüyle günceller. TR XML v2.0 şemalarında `applicabilityDate` isteğe bağlıdır. v1.0 kaynak XML'ler ve mevcut SHY-OLAY not kimlikleri korunur. **Bu ifade yalnızca v3.11.1 tarih üst verisi için geçerlidir. v3.11.2, yeni kullanıcıya özel `temporalEvents` koleksiyonunu kullanır; mevcut sahiplik kuralı bunun erişimini kapsamalıdır.**
+## Kurulum / GitHub Pages
 
-## v3.11'de neler değişti?
+1. Once mevcut uygulamadan **JSON katalog yedegi** alin.
+2. ZIP'i acin; ZIP'in **icindeki tum dosya ve `src/` klasorunu** GitHub deponuzun **kokune** ayni yollarla yukleyin. `src/` klasorunu bosaltmayin veya kismi dosyalarla karistirmayin.
+3. Halihazirda calisan `config.js` dosyanizi **silmeden ve uzerine yazmadan koruyun**. ZIP'e `config.js` dahil edilmedi. Firebase/Drive'daki mevcut mevzuat dosyalarinizi silmeyin.
+4. Dagitimdan sonra `Ctrl+Shift+R` (mobilde tarayici onbellegini yenileme) ile yeni surumu acin. Sol alt `v3.12.0` gorunmeli.
+5. Menulerin acildigini, mevcut SHY-OLAY maddeleri ve notlarini, ardindan yeni bir mevzuat yukleme ekraninin 3 asamasini kontrol edin.
+6. Word/PDF aktarim modulunde dosya eksik uyarisi gorurseniz `src/tr-annex.js`, `src/tr-import-ui.js`, `src/tr-document-import.js`, `src/tr-schema.js`, `src/tr-parser.js` konumlarini kontrol edin. ZIP bunlarin tamamini icerir.
 
-- `src/tr-schema.js` **yeni**: v1.0/v2.0 TR XML doğrulama ve seçilmiş mevzuat biçim kuralları. Tarayıcıda yapısal ve iş kuralı denetimi yapılır; bu tam bir XSD işlemcisi değildir.
-- `src/tr-parser.js` **güncellendi**: iki XML sürümünü ve kitap/kısım/bölüm, ek ve geçici maddeleri, çerçeve değişiklik metinlerini, maddesiz genelge/tebliği ve ekleri okuyabilir.
-- `src/tr-document-import.js` **güncellendi**: Word/PDF metin katmanlarından v2.0 XML üretir. Farklı mevzuat sınıfları ve numaralandırma düzeni için genişletildi.
-- `src/tr-import-ui.js` **güncellendi**: mevzuat türü, müstakil/çerçeve, taslak/yayımlanmış/konsolide, yayım kanalı seçimleri; önizleme ve doğrulama. Kanun/CBK taslaklarında madde gerekçesi ve etki analizi referansı alanları eklendi.
-- `src/app.js`, `src/clauses.js`, `src/style.css`, `index.html` güncellendi. Tüm diğer modüller v3.10.5'ten korunarak birlikte paketlendi.
-- `TR_Mevzuat_Semasi_v2_0_YeniKayit.xsd`: yeni kayıtlar için **sıkı XSD**, `TR_Mevzuat_Semasi_v2_0.xsd`: v1.0 arşiv uyumlu XSD. Önceki `TR_Mevzuat_Semasi_v1_1.xsd` referans amaçlı tutuldu.
-- `tools/site_kontrol.py`: GitHub’a yüklenmesi gereken bütün yerel modüllerin varlığını kontrol eder.
-- `tools/tr_mevzuat_dogrula.py`: çevrimdışı **gerçek XSD + ek iş kuralı** doğrulaması. Python 3 ve `lxml` gerektirir.
+Bu surum yeni bir Firestore koleksiyonu veya Drive izin kapsami talep etmez. Mevcut kayitlar otomatik yeni semaya cevrilmez; eski SHY-OLAY XML'i v1.0 olarak okunmaya devam eder.
 
-## Mevzuat yapısı
+## Sinirlar
 
-Yeni standart; kanun, Cumhurbaşkanlığı kararnamesi, karar, yönetmelik, talimat, yönerge, tebliğ ve genelge türlerini veri olarak sınıflandırır. Müstakil düzenlemede **Kitap → Kısım → Bölüm → Madde → Fıkra → Bent → Alt bent**, çerçeve değişiklik mevzuatında **numarasız fıkralı çerçeve madde**, tebliğ/genelge istisnasında **maddesiz metin bölümleri** ve ekler desteklenir.
+- **Taranmis PDF**: OCR yok; goruntu tabanli sayfalardan hukuki metin aktarimi yapilmaz.
+- **Word otomatik numaralandirma**: DOCX `numbering.xml` dikkate alinarak gorunur tum numaralar yeniden uretilmez. Metinde eksik numara varsa kullanici duzeltir.
+- **Tablolar ve resimler**: Metin aktarilabilir ama tablolarin/sayfa goruntusunun tum ozellikleri yeniden uretilmez. Orijinal dosya Drive arsivinde korunur.
+- **Kod tekrarları**: Otomatik ayristirici olasi yinelenen teknik kodlari yeni bagimsiz hukum diye olusturmak yerine metin olarak korur ve kontrol uyarisi verir. Hangi duzenlemenin yasal hukum oldugu kaynakla teyit edilir.
+- **Kaynak dosya**: PDF aktarimi PDF.js 3.11.174 CDN baglantisi gerektirir; DOCX icin paketle birlikte JSZip gelir.
+- **Surum tarihi**: Kullanici yayim tarihini/surum tarihini doğrular. Tahminler baglayici degildir.
 
-Türk alfabesindeki bent etiketleri, `MADDE 9/A-`, `EK MADDE 2-`, `GEÇİCİ MADDE 1-`, ekler ve yürürlük tarihi modelde saklanabilir. **Tespit edilen yapı resmî metinle karşılaştırılmadan buluta yüklenmez.**
+## Teknik dosyalar
 
-### Sınırlamalar ve dikkat edilmesi gerekenler
+- `src/tr-annex.js`: Sayfa-basinda ve sayfa-ortasinda ek tanima; teknik hukuk hiyerarsisi.
+- `src/tr-document-import.js`: PDF/DOCX/TXT yukleme, ana mevzuat, v2.1 XML olusturma.
+- `src/tr-import-ui.js`: Ana mevzuat > Mevzuat ekleri > Onay ve arsiv akisi.
+- `src/tr-schema.js`: Tarayicidaki yapisal kontrol (v1/v2/v2.1).
+- `src/tr-parser.js`: Teknik eklerin okuyucu kayitlarina donusumu.
+- `TR_Mevzuat_Semasi_v2_1_YeniKayit.xsd`: Yeni XML standardi.
+- `TR_Mevzuat_Semasi_v2_1_Uyumlu.xsd`: Eski ve yeni XML kabul eden sema.
+- `tools/tr_mevzuat_dogrula_v2_1.py`: Tam XSD + sekil kontrolleri.
 
-- PDF metin katmanı gerektirir; görüntü/tarama PDF için **OCR yoktur**. PDF.js 3.11.174 bileşeni ilk kullanımda CDN'den yüklenir. `.doc` yerine `.docx` kullanılmalıdır.
-- Word otomatik numaralandırması ve karmaşık tablolar her dosyada güvenilir çıkarılamayabilir; uygulama uyarır. Ekler/metin korunur ama tablo hücrelerinin ve görsellerin birebir hukuki içerik olarak taşındığı garanti edilmez. **Çerçeve değişiklik metinlerinde içeride alıntılanan başka maddelerin sınırları uzman kontrolü gerektirir.**
-- Uygulama içindeki JS doğrulama XSD 1.0 motoru değildir; XSD şemaları ve Python denetleyici ile **çevrimdışı bağımsız doğrulama** mümkündür. Tipografi, usule uygun görüş alma, kanunî yetki, içerik/mevzuat uyumu ve tarihsel mevzuat değişiklikleri uzman incelemesinden geçmelidir.
-- Kanun/CBK taslağında genel/madde gerekçesi ve etki analizi referansı istenir. **Referans girmek ek belgeyi yüklemez**; gerçek belgeyi ayrıca kurumsal arşive koyman gerekir.
-- Eski yürürlükte/yayımlanmış düzenlemeler **kendiliğinden yeni biçime dönüştürülmez**, uygulama yalnızca yeni belgelerde bu yapıya göre XML üretir.
-- `talimat` ve `yonerge` türlerini dijital sınıf olarak desteklemek, bunların her durumda Resmî Gazete adı olarak kullanılabileceği anlamına gelmez. Yönetmelik m.11/4 ve ilgili özel düzenlemeler ayrıca gözetilmelidir.
-
-## Eski notların korunması
-
-`schemaVersion="1.0"` XML'leri yeni okuyucuda okunur ve eski `tr:TR.SHY-OLAY.M4` gibi **madde anahtarları aynen kalır**. SHY-OLAY'ın v1.0 XML'indeki işlenmiş 30 madde kaydının **sürüm kimliği ve tüm metin/alt bent blokları** eski okuyucuyla birebir karşılaştırıldı. Bu yazılım güncellemesinde hiçbir sürüm dosyası, not veya eşleştirme silinmez/yeniden yazılmaz. Yeni v2 XML'i kullanıcı ayrıca yüklerse farklı metin imlâları farklı bir içerik parmak izi yaratabilir; mevcut sürüme kendiliğinden yazılmaz.
-
-## Test özeti (yerel, canlı Google hesabı kullanmadan)
-
-- SHY-OLAY Word ve PDF metni: **4 bölüm / 30 madde / 88 fıkra / 59 bent / 3 alt bent**.
-- Her iki belgeden üretilen v2.0 XML: **lxml gerçek XSD doğrulaması başarılı**.
-- v1.0 SHY-OLAY: tüm 30 kayıt ve sürüm parmak izi eski sürümle eşleşti.
-- v2.0 örnek çerçeve kanun, maddesiz genelge, kitap-kısım-bölüm talimat, ekler: JS ayrıştırma kontrolü başarılı.
-- Chrome masaüstü ve mobil: menülerin tıklanabilirliği, yeni yükleme önizlemesi ve yatay taşmama testi başarılı.
-- **Canlı Firebase/Drive yüklemesi ve gerçek GitHub Pages dağıtımı test edilmedi.**
-- v3.11.1: SHY-OLAY MADDE 28 üzerinden 18/3/2027 önerisi, kullanıcı tarafından kayıt/güncelleme, Firestore revizyon kontrolü ve yeni DOCX yükleme formunda tarih önerisi Playwright ile simüle edilmiş bulut hizmetleri üzerinde test edildi. Uygulanabilirlik alanının boş bırakılması doğrulandı.
-
-## Çevrimdışı XSD doğrulama
-
-Gerekiyorsa ZIP içindeki proje kökünde:
+Offline dogrulama:
 
 ```bash
-python -m pip install lxml
-python tools/tr_mevzuat_dogrula.py OrnekMevzuat.xml --schema TR_Mevzuat_Semasi_v2_0_YeniKayit.xsd --json rapor.json
+python tools/tr_mevzuat_dogrula_v2_1.py hazirlanan_mevzuat.xml --schema TR_Mevzuat_Semasi_v2_1_YeniKayit.xsd
 ```
 
-Kaynaklar **2022 tarihli gönderilen yönetmelik metni** ve bu metne göre hazırlanmış XSD v2.0 paketidir; daha sonraki resmî mevzuat değişiklikleri bu çalışma kapsamında doğrulanmamıştır.
-
-## Yükleme öncesi dosya bütünlüğü kontrolü
-
-ZIP açıldıktan sonra kök dizinde `python tools/site_kontrol.py` çalıştırılarak eksik statik modül kontrolü yapılabilir. Bu kontrol `config.js` dosyasını aramaz; mevcut GitHub ayar dosyan korunmalıdır.
+Bu komut icin Python ve `lxml` kutuphanesi gerekir. Kaynagin butun hukumlerinin dogru aktarildiginin insan tarafindan dogrulanmasi yine zorunludur.

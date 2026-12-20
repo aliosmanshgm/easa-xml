@@ -1,152 +1,174 @@
 {
-  "application": "Havacilik Mevzuati Hub",
-  "version": "3.11.2",
-  "package": "complete GitHub Pages deployment, no config.js or user documents",
+  "version": "3.12.0",
+  "deployment": "Copy all ZIP contents to repository root; do not delete or overwrite existing config.js",
+  "scriptReferences": [
+    "./src/parser.js?v=3.12.0",
+    "./src/clauses.js?v=3.12.0",
+    "./src/tr-dates.js?v=3.12.0",
+    "./src/temporal.js?v=3.12.0",
+    "./src/tr-schema.js?v=3.12.0",
+    "./src/tr-parser.js?v=3.12.0",
+    "./src/tr-annex.js?v=3.12.0",
+    "./src/tr-document-import.js?v=3.12.0",
+    "./src/cloud.js?v=3.12.0",
+    "./src/vendor/jszip.min.js?v=3.12.0",
+    "./src/publications.js?v=3.12.0",
+    "./src/publisher-ui.js?v=3.12.0",
+    "./src/mappings-ui.js?v=3.12.0",
+    "./src/temporal-ui.js?v=3.12.0",
+    "./src/tr-import-ui.js?v=3.12.0",
+    "./src/app.js?v=3.12.0"
+  ],
   "files": [
     {
       "path": ".nojekyll",
-      "bytes": 0,
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
     },
     {
       "path": "KURULUM_KONTROL_LISTESI.md",
-      "bytes": 2950,
-      "sha256": "e5972175d37328bc4539039cee1910e7d6eaabb55eb2d48513a30bf09fe374cc"
+      "sha256": "1bddfa0f0b925a5d266245164bcb25c970e412bfacb9350bb63c37975536ad92",
+      "bytes": 1194
     },
     {
       "path": "README.md",
-      "bytes": 12450,
-      "sha256": "456291df84bb6525e1f5c39ed97d68a25fbdc9342bbcceaab26e576374c2c041"
+      "sha256": "642ed8fa7801d196574f857862fd4380a0860f157ffe7f1285a6d468d8f893e1",
+      "bytes": 5992
     },
     {
       "path": "TR_Mevzuat_Semasi_v1_1.xsd",
-      "bytes": 3897,
-      "sha256": "47fe7b1055074f9c044fd34c7b05c69deb3155283c16ab0f9ab9f7731384e30d"
+      "sha256": "47fe7b1055074f9c044fd34c7b05c69deb3155283c16ab0f9ab9f7731384e30d",
+      "bytes": 3897
     },
     {
       "path": "TR_Mevzuat_Semasi_v2_0.xsd",
-      "bytes": 16929,
-      "sha256": "19dada7beda35c79dde70bc507abc02c3b597242d5e82a0cea64d60da6ffc63f"
+      "sha256": "19dada7beda35c79dde70bc507abc02c3b597242d5e82a0cea64d60da6ffc63f",
+      "bytes": 16929
     },
     {
       "path": "TR_Mevzuat_Semasi_v2_0_YeniKayit.xsd",
-      "bytes": 16944,
-      "sha256": "0318315e79fed116bf59fc4163bd9f22ab2a3c6f3b0aaaa314e1fd88269b56bb"
+      "sha256": "0318315e79fed116bf59fc4163bd9f22ab2a3c6f3b0aaaa314e1fd88269b56bb",
+      "bytes": 16944
     },
     {
-      "path": "YURURLUK_GECIS_TAKIBI_KULLANIM.md",
-      "bytes": 5375,
-      "sha256": "8de84d3032b85a95d192f8c476a265bfedd148579cd1d4343682dfe7eb858016"
+      "path": "TR_Mevzuat_Semasi_v2_1_Uyumlu.xsd",
+      "sha256": "ce0903b6c92903ae4719e6989956469a4adc2e2799b720eee3a800a1de874062",
+      "bytes": 28027
+    },
+    {
+      "path": "TR_Mevzuat_Semasi_v2_1_YeniKayit.xsd",
+      "sha256": "f97735189ba92c4fc8706f1f2f4224dc8cad33df2c8608f7b1dc5b2c0b415fd5",
+      "bytes": 28013
     },
     {
       "path": "index.html",
-      "bytes": 8698,
-      "sha256": "cb1c30981ff100a652df5e7a4877e750cf1ebf1ead4c1b81011de39791134c00"
+      "sha256": "02fd2302a4d7ed5991fb5c282bddff53ebf0aaf9547975a05dfc402a15cde741",
+      "bytes": 8950
     },
     {
       "path": "src/app.js",
-      "bytes": 126534,
-      "sha256": "7a566b213abd2bc71caad055504e745e94e12319305dc859dde994a441a11601"
+      "sha256": "40c9c4380896f6650464e96497f667a9abf8a7954ab869c6782daac4026788ba",
+      "bytes": 126629
     },
     {
       "path": "src/clauses.js",
-      "bytes": 3756,
-      "sha256": "ba66a2f600b08f5ac43aa0c7aebff1ca4c1647069ae5075d630c6afb6fabddf7"
+      "sha256": "ba66a2f600b08f5ac43aa0c7aebff1ca4c1647069ae5075d630c6afb6fabddf7",
+      "bytes": 3756
     },
     {
       "path": "src/cloud.js",
-      "bytes": 33674,
-      "sha256": "a3c350feb70113d27bfe173bba9930a2544e009a3f9959882b48d98206f59d8c"
+      "sha256": "a3c350feb70113d27bfe173bba9930a2544e009a3f9959882b48d98206f59d8c",
+      "bytes": 33674
     },
     {
       "path": "src/mappings-ui.js",
-      "bytes": 13594,
-      "sha256": "6a7b460a94f1fb72684ca2c515080861fe4fc0a458d9c23112d923465a61f744"
+      "sha256": "6a7b460a94f1fb72684ca2c515080861fe4fc0a458d9c23112d923465a61f744",
+      "bytes": 13594
     },
     {
       "path": "src/parser.js",
-      "bytes": 7280,
-      "sha256": "39ad4a9906a351541a551b6628e09d56ec4df6409161fb70547b96e76444fec1"
+      "sha256": "39ad4a9906a351541a551b6628e09d56ec4df6409161fb70547b96e76444fec1",
+      "bytes": 7280
     },
     {
       "path": "src/parser.worker.js",
-      "bytes": 497,
-      "sha256": "86077b24ed200d06319bebcb4f2bbe8be892c32e15529790e81eba89a76d8f68"
+      "sha256": "86077b24ed200d06319bebcb4f2bbe8be892c32e15529790e81eba89a76d8f68",
+      "bytes": 497
     },
     {
       "path": "src/publications.js",
-      "bytes": 32480,
-      "sha256": "2faaecd5054b42d1bdb7c4e4f0c5709c5aea3946553dad844d1d45c72874da3a"
+      "sha256": "2faaecd5054b42d1bdb7c4e4f0c5709c5aea3946553dad844d1d45c72874da3a",
+      "bytes": 32480
     },
     {
       "path": "src/publisher-ui.js",
-      "bytes": 39945,
-      "sha256": "38cf298e634d47a9f3f35a15a35df3164bdfa506e58a3f513cad895afb24598d"
+      "sha256": "38cf298e634d47a9f3f35a15a35df3164bdfa506e58a3f513cad895afb24598d",
+      "bytes": 39945
     },
     {
       "path": "src/style.css",
-      "bytes": 59277,
-      "sha256": "b73afdebbea7c6bdf63d742f114a8f7fffdbc2602b41041689516c12adf02cd4"
+      "sha256": "2f188fe8bf8700c786b1e794f6d5264bda25bd88f4620c0e1ea85667d7180b01",
+      "bytes": 61175
     },
     {
       "path": "src/temporal-ui.js",
-      "bytes": 24792,
-      "sha256": "736fb9e6e8a83ba9ad52e3814e5ad44f0e11671bca2f98d09388ce883283bc7c"
+      "sha256": "736fb9e6e8a83ba9ad52e3814e5ad44f0e11671bca2f98d09388ce883283bc7c",
+      "bytes": 24792
     },
     {
       "path": "src/temporal.js",
-      "bytes": 11574,
-      "sha256": "e54010469ef0d0642d6408847c19c7a05a6138aec6524fb4f4369840359e3f06"
+      "sha256": "e54010469ef0d0642d6408847c19c7a05a6138aec6524fb4f4369840359e3f06",
+      "bytes": 11574
+    },
+    {
+      "path": "src/tr-annex.js",
+      "sha256": "ebf1eb3de03a962b6f0dab19b4085fc88d9fe58a8427938cbd2ac3336bbd72e7",
+      "bytes": 23221
     },
     {
       "path": "src/tr-dates.js",
-      "bytes": 4973,
-      "sha256": "f3439a33b3facca7dd470bc128d71054d7588326342abfb36bd26830f8eac3ef"
+      "sha256": "f3439a33b3facca7dd470bc128d71054d7588326342abfb36bd26830f8eac3ef",
+      "bytes": 4973
     },
     {
       "path": "src/tr-document-import.js",
-      "bytes": 26555,
-      "sha256": "500cce5428964f5b0b70c2375b5c01a1396934f3561d4d520be8a08fcfa4a130"
+      "sha256": "15f296f0e71c7145afdd6efeff995f3b603b1beeba362ac9a91b7fe9743274ab",
+      "bytes": 27554
     },
     {
       "path": "src/tr-import-ui.js",
-      "bytes": 17492,
-      "sha256": "bb243aace8bad85c99bf18ea6c7e8ec683d354069b1c53b61aaabeafd6649086"
+      "sha256": "e6aa383c9d171f602f2ff9bca5db9b9f86874624fd12348e36531e7824323954",
+      "bytes": 27133
     },
     {
       "path": "src/tr-parser.js",
-      "bytes": 9786,
-      "sha256": "d8b7b5c0772acbbcc80180f3c68906f637caf62bd44af08b2863fd28b409b852"
+      "sha256": "26c66fe8c41ed979e7b6ae28490a46e359cd145aa64dc21a50de384f5080bc92",
+      "bytes": 14495
     },
     {
       "path": "src/tr-schema.js",
-      "bytes": 12850,
-      "sha256": "c801960ffdefb0a94879a2888f2fa5a634ded74da50a1a977f0e025d3f2a2a08"
+      "sha256": "0eedb7fedac73e3b98228fd99770688ec11ae3749dbeb55468e15d3fa40a4bf0",
+      "bytes": 15539
     },
     {
       "path": "src/vendor/JSZip-LICENSE.md",
-      "bytes": 33753,
-      "sha256": "566c953c6090b1218ca6217dd7359d45dde46581968586dc607d59a78af6a9c4"
+      "sha256": "566c953c6090b1218ca6217dd7359d45dde46581968586dc607d59a78af6a9c4",
+      "bytes": 33753
     },
     {
       "path": "src/vendor/jszip.min.js",
-      "bytes": 97630,
-      "sha256": "acc7e41455a80765b5fd9c7ee1b8078a6d160bbbca455aeae854de65c947d59e"
+      "sha256": "acc7e41455a80765b5fd9c7ee1b8078a6d160bbbca455aeae854de65c947d59e",
+      "bytes": 97630
     },
     {
       "path": "tools/site_kontrol.py",
-      "bytes": 1236,
-      "sha256": "c02ff353acb8d5430ddc17d787c5d62e25412c4ebf0a5721971283d66e8c3c02"
+      "sha256": "c02ff353acb8d5430ddc17d787c5d62e25412c4ebf0a5721971283d66e8c3c02",
+      "bytes": 1236
     },
     {
-      "path": "tools/temporal_smoke_test.js",
-      "bytes": 2068,
-      "sha256": "aca40c6ac525a2c292c235fb154f819b700d7fcd6b03eeed1eec7577dd51bda7"
-    },
-    {
-      "path": "tools/tr_mevzuat_dogrula.py",
-      "bytes": 15321,
-      "sha256": "d364375948d76986e962f5849da5aa36c0d8c80773f5b052ba988cf3a7e872e4"
+      "path": "tools/tr_mevzuat_dogrula_v2_1.py",
+      "sha256": "eec45ed8c4ca8e8c9259fa1c7dbd855fd7bfce09cdc6ff36f522a0a5910a6b7b",
+      "bytes": 18005
     }
   ]
 }

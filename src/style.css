@@ -394,3 +394,21 @@
 .modal:has(.tp-editor){width:min(900px,calc(100vw - 28px));max-height:92vh;overflow:auto;overscroll-behavior:contain}
 @media(max-width:575px){.modal-layer:has(.tp-editor){padding:7px}.modal:has(.tp-editor){padding:16px;max-height:96vh}}
 .tp-inline-error{background:#fff2ee;color:#9b3e34;border:1px solid #efcbc3;border-radius:9px;padding:11px 13px;font-size:12px;line-height:1.5;margin-top:12px}
+/* v3.12 | Separate main legislation and technical annex review */
+.tr-import-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:12px 24px 4px;background:var(--surface,#fff)}
+.tr-import-steps span{border:1px solid var(--border,#dce3e9);border-radius:8px;padding:9px 10px;color:var(--muted,#64748b);font-size:12px;text-align:center;font-weight:600}
+.tr-import-steps span.active{border-color:#1f6c97;background:#eaf5fb;color:#123e60}
+.tr-annex-picker{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0 16px}
+.tr-annex-picker button{max-width:100%;white-space:normal}
+.tr-annex-picker small{font-size:11px;opacity:.8;margin-left:5px}
+.tr-annex-summary{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;border:1px solid #dce4ed;border-radius:9px;padding:12px 14px;margin:12px 0;background:#f7fafc}
+.tr-annex-summary span{font-size:12px;color:#52657a}
+.tr-annex-tree{max-height:360px;overflow:auto;border:1px solid #dbe5ee;border-radius:9px;background:#fff;margin:10px 0 16px}
+.tr-annex-line{padding:8px 12px 8px calc(12px + var(--indent,0)*13px);display:flex;gap:8px;align-items:baseline;border-bottom:1px solid #edf1f5;font-size:12.5px;line-height:1.45}
+.tr-annex-line:last-child{border-bottom:0}
+.tr-annex-line b{white-space:nowrap;color:#164e72;font-variant-numeric:tabular-nums}
+.tr-annex-line span{flex:1;min-width:0;overflow-wrap:anywhere}
+.tr-annex-line small{color:#64748b;white-space:nowrap}
+.tr-annex-tree>p{padding:10px 14px;font-size:12px;color:#61748a}
+#trAnnexSource{width:100%;min-height:250px;max-height:48vh;resize:vertical;font-family:ui-monospace,Consolas,monospace;font-size:12px;line-height:1.5}
+@media(max-width:650px){.tr-import-steps{padding:10px 12px 2px;gap:4px}.tr-import-steps span{padding:7px 3px;font-size:10px}.tr-annex-line{padding-left:calc(8px + var(--indent,0)*6px);font-size:11.5px}.tr-annex-picker .btn{font-size:11px}}

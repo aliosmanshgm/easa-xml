@@ -1,0 +1,312 @@
+/* Havacilik Mevzuati Hub v3.12 - regulation annex recognition (XSD v2.1).
+ * Source-preserving, user-reviewed candidate extraction. Not legal certification.
+ * Original textual fragments are retained in sourceText for review; the upload
+ * also archives the untouched original file in Google Drive.
+ */
+(function(root){
+'use strict';
+const NS='urn:eyuik:legislation:tr:v1';
+const clean=s=>String(s??'').replace(/[\u00ad\u200b-\u200d\ufeff]/g,'').replace(/\u00a0/g,' ').replace(/[\t ]+/g,' ').trim();
+const fold=s=>clean(s).replace(/\s+/g,' ');
+const escId=s=>String(s||'').normalize('NFKC').replace(/[^a-zA-Z0-9_.:-]+/g,'.').replace(/\.+/g,'.').replace(/\.$/,'');
+const regexAnnex=/^EK\s*[-–—]?\s*(\d{1,2})(?![\d.])(?:\s*\(([^)]{2,85})\))?\s*$/i;
+const regexAnnexHeader=/^EK\s*[-–—]\s*(\d{1,2})\s*\((Part-[^)]{3,90})\)?\s*$/i;
+const regexNested=/^(?:EK|Eklenti)\s*[-–—]?\s*(\d{1,2}(?:\.\d{1,3})?)\s*[-–—]?\s*(.*)$/i;
+const regexUnit=/^(?:ALT\s*B[ÖO]L[ÜU]M|ALTB[ÖO]L[ÜU]M|B[ÖO]L[ÜU]M)\s*[-–]?\s*([A-ZÇĞİÖŞÜ0-9]+)\s*[-–:.]?\s*(.*)$/i;
+const regexRequirement=/^((?:[A-Z][A-Z0-9]{0,12}\.){1,5}\d{2,4}[A-Z0-9]*)\s*(?:[.\s–—-]+\s*|$)(.*)$/i;
+const regexGuidance=/^((?:AMC|GM|CS)\s*\d*\s+(?:(?:[A-Z][A-Z0-9]{0,12}\.){1,5}\d{2,4}[A-Z0-9]*)(?:\s*\([^)]*\))?)\s*[-–:.]?\s*(.*)$/i;
+const regexProvision=/^\s*(\(([a-zçğıöşü]{1,4}|\d{1,3}|[ivx]{1,6})\)|([a-zçğıöşü]{1,4}|\d{1,3}[a-z]?)\))\s*(.*)$/i;
+const regexExplicit=/^((?:[A-Z][A-Z0-9]{0,12}\.){1,5}\d{2,4}[A-Z0-9]*)\s*\(([a-zçğıöşü]{1,4}|\d{1,3}[a-z]?)\)\s*(.*)$/i;
+const toRows=input=>Array.isArray(input)?input.map(x=>typeof x==='string'?{text:clean(x),page:0}:{text:clean(x?.text),page:Number(x?.page)||0}):String(input||'').split(/\r?\n/).map(text=>({text:clean(text),page:0}));
+function headerNumber(rows){
+  const near=rows.slice(0,12).filter(r=>r.text),min=near.slice(0,7);
+  for(const x of min){let m=regexAnnex.exec(x.text);if(m)return {number:m[1],part:m[2]||'',label:x.text};m=regexAnnexHeader.exec(x.text);if(m)return {number:m[1],part:m[2]||'',label:m[0]};}
+  return null;
+}
+function splitSource(input){
+  const rows=toRows(input),allPages=rows.some(x=>x.page>0),annexes=[];let active=null,lastPage=0,bucket=[],main=[];
+  const seen=new Map(),perPage=new Map();
+  if(allPages){
+    for(const row of rows){if(!perPage.has(row.page))perPage.set(row.page,[]);perPage.get(row.page).push(row.text);}
+    for(const [page,lines] of perPage){const candidates=new Set([...lines.slice(0,6),...lines.slice(-5)].map(fold).filter(x=>x.length>6&&x.length<200));
+      for(const x of candidates){if(!seen.has(x))seen.set(x,new Set());seen.get(x).add(page);}}
+  }
+  const isRunning=row=>{
+    const s=fold(row.text),count=seen.get(s)?.size||0;
+    // A repeat on many pages in a header/footer slot is a running title,
+    // not a legal provision. Never use this to erase the only occurrence.
+    return count>=4 && !/^((?:GEÇİCİ|EK)\s+)?MADDE\s+\d/i.test(s) && !/^(?:EK\s*[-–]?\s*\d|PART[- ])$/i.test(s);
+  };
+  const tidyBucket=rows=>allPages?rows.filter(row=>!isRunning(row)):rows;
+  const flush=()=>{if(!bucket.length)return;
+    // Most PDFs start an annex at the top of a new page. Some consolidated
+    // regulations start the next annex halfway down a page (SHT-OPS EK-9).
+    // Detect a standalone annex heading anywhere on the page, but not an
+    // in-text reference such as "Ek-6 (Part-CAMO) gereklerine".
+    const m=headerNumber(bucket);
+    const candidates=[];
+    let nextAnnex=active?Number(active.number)+1:1;
+    for(let i=0;i<bucket.length;i++){
+      const a=regexAnnex.exec(bucket[i].text)||regexAnnexHeader.exec(bucket[i].text);
+      // Sequential annexes are structural headings. A standalone reference to
+      // EK-8 in EK-3 (SHT-OPS p.37) must not jump over EK-4 through EK-7.
+      // On mid-page headings also require an uppercase heading on the next line.
+      if(!a||Number(a[1])!==nextAnnex)continue;
+      const following=bucket.slice(i+1).find(r=>r.text)?.text||'';
+      const looksTitle=following.length>3 && (following.toLocaleUpperCase('tr-TR')===following || /^(?:\(Part-|PART|B[ÖO]L[ÜU]M|TANIMLAR)/i.test(following));
+      if(i>6&&!looksTitle)continue;
+      candidates.push({index:i,number:a[1],part:a[2]||'',label:bucket[i].text});
+      nextAnnex++;
+    }
+    if(candidates.length && (!m || Number(candidates[0].number) >= Number(m.number))){
+      let offset=0;
+      for(const c of candidates){
+        if(active)active.rows.push(...tidyBucket(bucket.slice(offset,c.index)));
+        else main.push(...tidyBucket(bucket.slice(offset,c.index)));
+        if(!active || Number(c.number)>Number(active.number)){
+          active={number:c.number,originalLabel:c.label,code:c.part,page:bucket[c.index].page||0,rows:[],sourceText:''};
+          annexes.push(active);
+        }
+        offset=c.index;
+      }
+      if(active)active.rows.push(...tidyBucket(bucket.slice(offset)));
+      else main.push(...tidyBucket(bucket.slice(offset)));
+    }else if(m){
+      if(!active || Number(m.number)===Number(active.number)+1){
+        active={number:m.number,originalLabel:m.label,code:m.part||'',page:bucket.find(x=>x.page)?.page||0,rows:[],sourceText:''};annexes.push(active);
+      }
+      if(active)active.rows.push(...tidyBucket(bucket));else main.push(...tidyBucket(bucket));
+    }else if(active)active.rows.push(...tidyBucket(bucket));
+    else main.push(...tidyBucket(bucket));
+    bucket=[];
+  };
+  if(allPages){for(const row of rows){if(row.page!==lastPage){flush();lastPage=row.page;}bucket.push(row);}flush();}
+  else{
+    // DOCX (no page markers): only accept the next sequential annex number.
+    // An isolated reference to EK-8 within EK-3 cannot skip EK-4..EK-7.
+    let nextAnnex=1;
+    for(let i=0;i<rows.length;i++){
+      const m=regexAnnex.exec(rows[i].text)||regexAnnexHeader.exec(rows[i].text);
+      if(m && Number(m[1])===nextAnnex){
+        const following=rows.slice(i+1).find(r=>r.text)?.text||'';
+        const headerLike=i<10 || (following.length>3 && (following.toLocaleUpperCase('tr-TR')===following || /^(?:\(Part-|PART|B[ÖO]L[ÜU]M|TANIMLAR)/i.test(following)));
+        if(headerLike){
+          active={number:m[1],originalLabel:rows[i].text,code:m[2]||'',page:0,rows:[],sourceText:''};annexes.push(active);nextAnnex++;
+        }
+      }
+      if(active)active.rows.push(rows[i]);else main.push(rows[i]);
+    }
+  }
+  // Suppress false positives from amendment quotations or body references.
+  if(annexes.length&&main.filter(x=>/^\s*(?:MADDE|GEÇİCİ MADDE|EK MADDE)\s*\d/i.test(x.text)).length===0){
+    // Annex-only uploads are allowed for preview; the user must supply context.
+  }
+  // An optional list of attachments is not part of the final legal article.
+  const idx=main.findIndex(x=>/^EKLER\s*:\s*$/i.test(x.text));
+  if(idx>=0 && main.slice(idx+1,idx+16).some(x=>/^\d+\s*[–—-]\s*(?:Part|Ek)/i.test(x.text)))main=main.slice(0,idx);
+  for(const a of annexes)a.sourceText=a.rows.map(x=>x.text).join('\n');
+  return {main,annexes,hasPages:allPages};
+}
+function parseAnnex(input,opts={}){
+ const rows=toRows(input.rows||input),number=String(opts.number||input.number||'1'),label=opts.originalLabel||input.originalLabel||'EK-'+number,page=opts.page||input.page||0;
+ const sourceText=rows.map(r=>r.text).join('\n');
+ const titleCandidates=rows.filter(r=>r.text).slice(0,15).map(r=>r.text);
+ let title=opts.title||'';
+ if(!title){const i=titleCandidates.findIndex(x=>regexAnnex.test(x)||regexAnnexHeader.test(x));
+   const cand=titleCandidates.slice(i+1).find(x=>x.length>6&&!/^(?:SHT-|EK-|\d+\s*\/\s*\d+|İçindekiler)/i.test(x)&&!x.includes('...'));
+   const originalHead=rows.slice(0,6).map(r=>r.text).join(' ');
+   const codes=[...new Set((originalHead.match(/Part-[A-Z0-9.]+/ig)||[]).map(x=>x.replace(/\.$/,'')))];
+   title=cand|| (codes.length?codes.join(' / '):input.code)||('Ek '+number);
+ }
+ const warnings=[],items=[],initialCode=(label.match(/\bPart[- ]([A-Z0-9.]+)/i)?.[0]||opts.code||''),lowerTitle=title.toLocaleLowerCase('tr-TR');
+ let kind='technical';
+ if(/\bTANIMLAR\b/i.test(title))kind='definitions';
+ if(/ayr[ıi]ca d[üu]zenlenmektedir|ayr[ıi] d[üu]zenlenecektir/i.test(sourceText.slice(0,750)))kind='external';
+ if(['technical','definitions','external','other'].includes(opts.kind))kind=opts.kind;
+ const appendText=(node,text)=>{if(!node)return;node.text=fold((node.text||'')+' '+text);};
+ const partFrom=(label.match(/Part[- ]([A-Z0-9.]+)/i)?.[1]||title.match(/B[ÖO]L[ÜU]M[- ]([A-Z0-9.]+)/i)?.[1]||'').trim();
+ const stable=escId('TR.'+(opts.code||'TR-MEVZUAT')+'.EK'+number);
+ const idSet=new Set();
+ function id(base){let cand=escId(base)||'TR.UNKNOWN';let n=1;while(idSet.has(cand)){n++;cand=escId(base)+'.D'+n;}idSet.add(cand);return cand;}
+ const doc={number,originalLabel:label,code:opts.code||input.code||'',title:fold(title),kind,page,items,sourceText,warnings,stats:{units:0,requirements:0,guidance:0,definitions:0,provisions:0},legalEffect:'undetermined'};
+ let scope=items,unitPath=[],last=null,provisionStack=[],leadText=[];
+ const reqCodes=new Map(),duplicateWarned=new Set();
+ const reset=()=>{last=null;provisionStack=[];};
+ function currentParent(){return scope;}
+ function push(node){currentParent().push(node);last=node;provisionStack=[];if(node.type==='requirement'&&!reqCodes.has(node.code))reqCodes.set(node.code,node);return node;}
+ function unit(kind,code,title,page){
+    let newLevel=kind==='part'?0:kind==='section'?1:2;
+    if(newLevel>0&&!unitPath[newLevel-1])newLevel=unitPath.length;
+    if(newLevel===0)unitPath=[];else unitPath=unitPath.slice(0,newLevel);
+    if(unitPath[newLevel]?.code===code)return unitPath[newLevel];
+    const base=stable+'.'+kind.toUpperCase()+'.'+escId(code||title).toUpperCase();
+    const node={type:'unit',id:id(base),kind,code,title:fold(title)||code,page,children:[]};
+    const parent=unitPath.at(-1);(parent?parent.children:items).push(node);
+    unitPath[newLevel]=node;scope=node.children;reset();doc.stats.units++;return node;
+ }
+ const isHeader=s=>/S[ÜU]REKL[İI]\s+U[ÇC]U[ŞS]A\s+ELVER[İI]ŞL[İI]L[İI]K\s+Y[ÖO]NET[İI]M[İI]/i.test(s)||/^U[ÇC]U[ŞS]\s+OPERASYONLARINA\s+Y[ÖO]NEL[İI]K\s+USUL/i.test(s);
+ function isNoise(s){
+    return !s||/^\d+\s*\/\s*\d+$/.test(s)||/\.{5,}\s*\d*\s*$/.test(s)||/^SHT[- ](?:OPS|CAM)\s+Rev\.?\s*\d+/i.test(s)
+      ||isHeader(s)||/^İçindekiler$/i.test(s)||/^B[ÖO]L[ÜU]M\s+[A-Z]\s*[-–].*\.\.\./i.test(s)||/^[0-9A-Z.-]{4,}\s*\.{6,}/.test(s)
+      ||/^(?:EK\s*[-–]?\s*\d+(?:\s*\([^)]*\))?|Part-[-A-Z0-9.]+)\s*$/i.test(s)&&!!rows.some(r=>r.page&&r.page!==page);
+ }
+ if(kind==='other'){
+   doc.items.push({type:'text',text:sourceText,page});
+   doc.warnings.push('Yapılandırılmayan ek metin olarak korundu; tablo/form/görsellerin aslı kaynak PDF/Word dosyasındadır.');
+   return doc;
+ }
+ if(kind==='external'){
+    const external=rows.filter(r=>/ayr[ıi]ca d[üu]zenlenmektedir|ayr[ıi] d[üu]zenlenecektir/i.test(r.text)).map(r=>r.text);
+    doc.items.push({type:'text',text:external[0]||'Kaynak ekte düzenlemenin ayrıca yapıldığı belirtilmektedir.',page});doc.warnings.push('Bu ek haricî/ayrıca düzenlenen içeriğe işaret ediyor; sistem eksik metin uydurmaz.');return doc;
+ }
+ if(kind==='definitions'){
+    let definition=null,scopeDef=null;
+    for(const row of rows){const s=row.text;if(isNoise(s)||regexAnnex.test(s)||s===title)continue;
+      const m=/^(\d{1,3}[a-z]?\))\s*(.*)$/i.exec(s);
+      const nested=/^([a-zçğıöşü]{1,3}\))\s*(.*)$/i.exec(s);
+      if(m){const label=m[1].slice(0,-1);definition={type:'definition',id:id(stable+'.DEF.'+label),label,marker:m[1],text:m[2],page:row.page||page,provisions:[]};doc.items.push(definition);doc.stats.definitions++;scopeDef=null;continue;}
+      if(nested&&definition){scopeDef={type:'provision',id:id(definition.id+'.'+nested[1].slice(0,-1)),label:nested[1].slice(0,-1),marker:nested[1],kind:'clause',text:nested[2],page:row.page||page,children:[]};definition.provisions.push(scopeDef);doc.stats.provisions++;continue;}
+      if(scopeDef)appendText(scopeDef,s);else if(definition)appendText(definition,s);
+      else if(!/^(?:TANIMLAR|EK-1)$/i.test(s))leadText.push(s);
+    }
+    if(leadText.length)doc.items.unshift({type:'text',text:leadText.join(' '),page});
+    if(!doc.stats.definitions)doc.warnings.push('Tanım numaraları ayrıştırılamadı; özgün metni kontrol edin.');
+    return doc;
+ }
+ if(partFrom)unit('part',partFrom.startsWith('Part-')?partFrom:'Part-'+partFrom,'Part-'+partFrom,page);
+ const seenPageHeader=new Set();let inContents=false;
+ const tocPages=new Set(), groupedPages=new Map();
+ for(const row of rows){if(!row.page)continue;const list=groupedPages.get(row.page)||[];list.push(row.text);groupedPages.set(row.page,list);}
+ let contentStart=null;
+ for(const [pg,parts] of groupedPages){if(parts.some(x=>/^İçindekiler$/i.test(x)))contentStart=pg;
+   const dotted=parts.filter(x=>/\.{5,}\s*\d*\s*$/.test(x)).length;
+   if(contentStart!==null && pg>=contentStart && pg<=contentStart+6 && dotted>=5 && dotted/Math.max(1,parts.length)>.20)tocPages.add(pg);
+ }
+
+ const target=(s)=>fold(s).replace(/\s+\(\s*(?:Ek|Değişik|Mülga)\s*:\s*\)/ig,'');
+ for(let i=0;i<rows.length;i++){
+   const row=rows[i],s=clean(row.text),p=row.page||page;
+   if(!s||tocPages.has(row.page))continue;
+   if(/^İçindekiler$/i.test(s)){inContents=true;continue;}
+   if(inContents){if(/\.{4,}/.test(s))continue;
+      if(/^B[ÖO]L[ÜU]M\s+[A-Z].*$/i.test(s)&&!s.includes('...'))inContents=false;
+      else if(/^(?:(?:[A-Z]{1,8}\.){2,}[A-Z0-9]+)\s+\S/.test(s))inContents=false;
+      else if(/^ALTB[ÖO]L[ÜU]M\s+[A-Z]/i.test(s))inContents=false;
+      else continue;
+   }
+   if(isNoise(s)){if(s===label||regexAnnex.test(s))seenPageHeader.add(p);continue;}
+   if(regexAnnex.test(s)||regexAnnexHeader.test(s))continue;
+   if(s===title)continue;
+   const nested=regexNested.exec(s);
+   if(nested&&nested[1]!==number&&!/\.{4,}/.test(s)){
+     // Internal appendices can carry independent regulatory text or forms.
+     const nd={type:'subAnnex',id:id(stable+'.SUB'+nested[1]),number:nested[1],title:fold(nested[2]||'İlave ek '+nested[1]),page:p,text:''};push(nd);doc.warnings.push(nested[1]+' iç eki yapılandırılmış metin olarak ayrıldı; form/tablo düzenini PDF ile doğrulayın.');continue;
+   }
+   const ug=regexUnit.exec(s);
+   if(ug){
+     if(!/ALT/i.test(s) && /^Part[- ]/i.test(ug[2])){
+       const partCode=fold(ug[2]).split(/[\s,;]/)[0];
+       if(!unitPath.some(x=>x?.kind==='part'&&x.code.toLowerCase()===partCode.toLowerCase()))unit('part',partCode,partCode,p);
+     }
+     const typ=/ALT/i.test(s)?'subpart':'section';
+     if(unitPath.some(x=>x?.kind===typ&&x.code===ug[1]))continue;
+     unit(typ,ug[1],ug[2]||ug[1],p);continue;}
+   const part=/^PART[- ]([A-Z0-9.]+)\b\s*(.*)$/i.exec(s);
+   if(part && (!part[2] || (/^[A-ZÇĞİÖŞÜ0-9 .-]{0,55}$/.test(part[2]) && !/[;,:]$/.test(s)))){if(!unitPath.length||unitPath[0].code!=='Part-'+part[1])unit('part','Part-'+part[1],part[2]||'Part-'+part[1],p);continue;}
+   const gm=regexGuidance.exec(s);
+   if(gm){const code=fold(gm[1]),kt=/^AMC/i.test(code)?'AMC':/^GM/i.test(code)?'GM':'CS';const targetCode=code.replace(/^(AMC|GM|CS)\s*\d*\s+/i,'').split(/[\s(]/)[0];
+     push({type:'guidance',id:id(stable+'.'+escId(code)),code,kind:kt,targetCode,title:fold(gm[2]),text:'',page:p,provisions:[],legalEffect:'undetermined'});doc.stats.guidance++;continue;
+   }
+   const em=regexExplicit.exec(s);
+   // "M.A.201 (e)(2) maddesine" is a reference, NOT the start of a new (e) provision.
+   if(em && reqCodes.has(em[1]) && /^\s*(?:\(\d+\)\s*(?:maddesin|bendi)|(?:ve|ile|maddesine|maddesinde|bendine|bendinde)\b)/i.test(em[3]||'')){
+     // An explicit "M.A.201 (e)(2) maddesine..." citation belongs to the
+     // current legal paragraph. Never generate a second M.A.201 requirement.
+     appendText(provisionStack.at(-1)||last, s);continue;
+   }
+   if(em && !/^\s*(?:\(\d+\)\s*(?:maddesin|bendi)|(?:ve|ile|maddesine|maddesinde|bendine|bendinde)\b)/i.test(em[3]||'') && reqCodes.has(em[1])){
+     const target=reqCodes.get(em[1]);
+     const pp={type:'provision',id:id(target.id+'.'+em[2]),label:em[2],marker:'('+em[2]+')',kind:'clause',title:'',text:fold(em[3]),page:p,children:[]};target.provisions.push(pp);last=target;provisionStack=[pp];doc.stats.provisions++;continue;
+   }
+   const rm=regexRequirement.exec(s);
+   if(rm && !/^\d+\./.test(s) && !/^\s*\([a-z0-9]+\)\s*(?:maddesine|maddesinde|gerekliliğine|uyarınca|doğrultusunda)/i.test(rm[2])){
+     const code=fold(rm[1]);
+     if(reqCodes.has(code)){
+       // PDF header repetitions and references can begin with an already
+       // defined code. Preserve text in current context, but do not fabricate
+       // duplicate independent legal rules with the same identity.
+       appendText(provisionStack.at(-1)||last||reqCodes.get(code),s);
+       if(!duplicateWarned.has(code)){
+         doc.warnings.push(code+' tekrar görüldü; tek hüküm kimliği korunarak metin eklendi. Kaynakta farklı hüküm olup olmadığını doğrulayın.');
+         duplicateWarned.add(code);
+       }
+       continue;
+     }
+     push({type:'requirement',id:id(stable+'.'+escId(code)),code,title:fold(rm[2]),text:'',page:p,provisions:[],legalEffect:'undetermined'});
+     doc.stats.requirements++;continue;
+   }
+   const pm=regexProvision.exec(s);
+   if(pm&&last&&['requirement','guidance','provision'].includes(last.type)){
+     const label=pm[2]||pm[3]||'',isPar=!!pm[2];const mark=pm[1];
+     const numeric=/^\d/.test(label),roman=/^(?:i|ii|iii|iv|v|vi|vii|viii|ix|x)$/i.test(label);
+     // Identical tier markers are siblings: (a), (b); 1), 2); a), b).
+     // Do not increase nesting just because a previous point exists.
+     let level=0;
+     if(numeric){level=provisionStack.length && /^[a-zçğıöşü]/i.test(provisionStack[0]?.label||'')?1:0;}
+     else if(!isPar && roman && provisionStack.some(p=>/^\d/.test(p.label||''))){level=2;}
+     else if(!isPar && label==='a' && provisionStack.some(p=>/^\d/.test(p.label||''))){level=2;}
+     else if(!isPar && provisionStack.length>2 && /^[a-zçğıöşü]/i.test(provisionStack[2]?.label||'')){level=2;}
+     const arr=provisionStack.slice(0,level);const parent=arr[level-1]||last;
+     const pp={type:'provision',id:id(parent.id+'.'+label),label,marker:mark,kind:typeof label==='string'&&/\d/.test(label)?'point':'clause',text:fold(pm[4]),page:p,children:[]};
+     (parent.type==='provision'?parent.children:parent.provisions).push(pp);provisionStack=arr;provisionStack[level]=pp;doc.stats.provisions++;continue;
+   }
+   if(last){if(last.type==='subAnnex')appendText(last,s);else if(provisionStack.length)appendText(provisionStack.at(-1),s);else appendText(last,s);}
+   else if(s.length<150&&/^[A-ZÇĞİÖŞÜ\s-]{5,}$/.test(s)&&!items.length)leadText.push(s);
+   else if(s.length>15&&!/\.{3,}/.test(s))leadText.push(s);
+ }
+ if(leadText.length){doc.items.unshift({type:'text',text:leadText.join('\n'),page});doc.warnings.push('Bölüm başlığından önceki metin ayrıca korundu ve kontrol edilmeli.');}
+ if(doc.stats.requirements===0&&doc.stats.guidance===0){doc.warnings.push('Kodlu gereklilik tanınmadı; ek için kaynağı karşılaştırın.');if(!doc.items.some(n=>n.type==='text'))doc.items.push({type:'text',text:sourceText.slice(0,20000),page});}
+ return doc;
+}
+function parseAnnexes(items,code){return (items||[]).map(a=>parseAnnex(a.rows||a,{...a,code}));}
+function enhanceXml(xml,annexes,code){
+ const d=new DOMParser().parseFromString(xml,'application/xml');if(d.querySelector('parsererror'))throw Error('Mevzuat XML biçimi bozuk.');
+ const r=d.documentElement;r.setAttribute('schemaVersion','2.1');
+ // Existing v2.0 annexes are replaced only for the new import being generated.
+ for(const a of Array.from(r.children).filter(n=>n.localName==='annexes'))r.removeChild(a);
+ const el=(tag,attrs={})=>{const x=d.createElementNS(NS,'tr:'+tag);for(const [k,v] of Object.entries(attrs))if(v!==null&&v!==undefined&&v!=='')x.setAttribute(k,String(v));return x;};
+ const addText=(p,t)=>{const x=el('text');x.textContent=String(t||'');p.appendChild(x);return x;};
+ const mk=(p,node)=>{
+   if(node.type==='text'){addText(p,node.text);return;}
+   if(node.type==='unit'){
+     const x=el('unit',{id:node.id,kind:node.kind,code:node.code,title:node.title||node.code,sourcePage:node.page||''});p.appendChild(x);
+     for(const ch of node.children||[])mk(x,ch);if(!x.children.length)addText(x,'Bu bölümün içeriği kaynaktan kontrol edilmelidir.');return;
+   }
+   if(node.type==='subAnnex'){
+     const x=el('subAnnex',{id:node.id,number:node.number,kind:'other',originalLabel:'EK-'+node.number,sourcePage:node.page||''});p.appendChild(x);const title=el('title');title.textContent=node.title||'İlave ek';x.appendChild(title);addText(x,node.text||'İç ek kaynağı kontrol edilecektir.');return;
+   }
+   if(node.type==='requirement'||node.type==='guidance'){
+     const attrs={id:node.id,code:node.code,title:node.title||'',sourcePage:node.page||'',legalEffect:node.legalEffect||'undetermined'};
+     if(node.type==='requirement')attrs.kind='national-technical';else{attrs.kind=node.kind;attrs.targetCode=node.targetCode||'';}
+     const x=el(node.type,attrs);p.appendChild(x);if(node.text)addText(x,node.text);for(const sub of node.provisions||[])mk(x,sub);return;
+   }
+   if(node.type==='provision'){
+     const x=el('provision',{id:node.id,label:node.label,marker:node.marker,kind:node.kind||'clause',sourcePage:node.page||''});p.appendChild(x);if(node.text)addText(x,node.text);for(const sub of node.children||[])mk(x,sub);if(!x.children.length)addText(x,'');return;
+   }
+   if(node.type==='definition'){
+     const x=el('definition',{id:node.id,label:node.label,marker:node.marker,term:node.term||'',sourcePage:node.page||''});p.appendChild(x);if(node.text)addText(x,node.text);for(const sub of node.provisions||[])mk(x,sub);if(!x.children.length)addText(x,'');return;
+   }
+ };
+ if(annexes?.length){const node=el('annexes');r.appendChild(node);for(const a of annexes){
+   const x=el('annex',{id:escId('TR.'+code+'.EK'+a.number),number:a.number,code:a.code||'',originalLabel:a.originalLabel||'EK-'+a.number,kind:a.kind||'text',legalEffect:a.legalEffect||'undetermined',sourcePage:a.page||''});node.appendChild(x);
+   const title=el('title');title.textContent=a.title||'Ek '+a.number;x.appendChild(title);
+   if(a.kind==='external')addText(x,a.items.map(i=>i.text).join('\n')||'Kaynak ek ayrıca düzenlenmektedir.');
+   else if(a.items.some(i=>['unit','requirement','guidance','definition'].includes(i.type))){const tb=el('technicalBody');x.appendChild(tb);for(const item of a.items)mk(tb,item);}
+   else addText(x,a.items.map(i=>i.text).filter(Boolean).join('\n')||a.sourceText||'Ek metni kaynak PDF üzerinden kontrol edilecektir.');
+ }}
+ const serialized=new XMLSerializer().serializeToString(d);
+ return /^\s*<\?xml\b/i.test(serialized)?serialized:'<?xml version="1.0" encoding="utf-8"?>\n'+serialized;
+}
+root.EasaTrAnnexes={splitSource,parseAnnex,parseAnnexes,enhanceXml,version:'3.12.0'};
+if(typeof module!=='undefined'&&module.exports)module.exports=root.EasaTrAnnexes;
+})(typeof window!=='undefined'?window:globalThis);
